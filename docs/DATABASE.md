@@ -1,0 +1,110 @@
+# Database EventManager
+
+MySQL `eventmanager` là database duy nhất, charset utf8mb4. Ứng dụng lưu các thời điểm theo UTC; khi hiển thị cần chuyển sang Asia/Ho_Chi_Minh. Không sử dụng tenant. Khóa chính nghiệp vụ hiện tại là `id` bigint tăng tự động, phù hợp với bảng users đã có. Mọi FK dưới đây tham chiếu `id` của bảng đích trừ khi ghi khác.
+
+## Tài khoản và hệ thống
+
+| Bảng | Mục đích và trường quan trọng |
+|---|---|
+| users | Tài khoản: name, username, email, password, status, must_change_password; username và email duy nhất. current_team_id là FK tới teams của bộ khởi tạo. |
+| roles | Vai trò, code duy nhất, name. |
+| permissions | Quyền, code duy nhất, name. |
+| role_user | PK ghép (user_id, role_id); FK tới users và roles. |
+| permission_role | PK ghép (role_id, permission_id, scope); FK tới roles và permissions. Một quyền có thể có nhiều scope. |
+| company_settings | key duy nhất, value JSON cho thông tin công ty. |
+| system_settings | key duy nhất, value JSON cho cấu hình hệ thống. |
+| audit_logs | user_id tùy chọn, action, subject_type/subject_id, changes JSON, ip_address, created_at. subject là quan hệ đa hình, không có FK vật lý. Không lưu bí mật trong changes. |
+
+## Nhân sự và sự kiện
+
+| Bảng | Mục đích và FK |
+|---|---|
+| departments, positions | Danh mục phòng ban và chức vụ; name, notes, soft delete. |
+| employees | Hồ sơ nhân viên; user_id duy nhất tùy chọn, department_id, position_id; tên, loại nhân sự, trạng thái, điện thoại; soft delete. |
+| customers | Khách hàng: tên, email, điện thoại, liên hệ, địa chỉ; soft delete. |
+| venues | Địa điểm: tên, địa chỉ, liên hệ; soft delete. |
+| events | Sự kiện: customer_id tùy chọn, tên, trạng thái, starts_at, ends_at; soft delete. |
+| event_locations | FK event_id, venue_id; cặp duy nhất. |
+| event_schedules | FK event_id và event_location_id tùy chọn; tên, starts_at, ends_at. FK ghép đảm bảo địa điểm thuộc cùng sự kiện. |
+| event_managers, event_assignments | FK event_id và employee_id; mỗi cặp duy nhất. |
+| event_tasks | FK event_id, employee_id tùy chọn; tên, trạng thái, hạn và mô tả. |
+| event_status_history | FK event_id, user_id tùy chọn; trạng thái, ghi chú, created_at. |
+| attendance_records | FK employee_id, event_id tùy chọn; starts_at, ends_at tùy chọn và ghi chú. Thời điểm kết thúc có thể thuộc ngày sau. |
+
+## Kho và thiết bị
+
+| Bảng | Mục đích và FK |
+|---|---|
+| equipment_categories | Danh mục cây, parent_id tự tham chiếu tùy chọn; soft delete. |
+| equipment_items | Danh mục thiết bị: equipment_category_id tùy chọn, code duy nhất, name, tracking_type, unit; soft delete. |
+| equipment_assets | Thiết bị serial: equipment_item_id, warehouse_id tùy chọn, serial_number duy nhất, status, condition; soft delete. |
+| equipment_asset_status_history | FK equipment_asset_id và changed_by tùy chọn; status, condition, notes, created_at ghi nhận lịch sử trạng thái serial. |
+| warehouses | Kho, code duy nhất, name, address; soft delete. |
+| stock_balances | FK warehouse_id và equipment_item_id; quantity decimal(18,3), duy nhất theo cặp kho và thiết bị. |
+| stock_documents | Chứng từ: number duy nhất, type, status, source_warehouse_id, destination_warehouse_id, created_by; thời điểm và ghi chú. Hai FK kho và FK người tạo tùy chọn. |
+| stock_document_items | FK stock_document_id, equipment_item_id, equipment_asset_id tùy chọn; quantity decimal(18,3). |
+| stock_movements | FK warehouse_id, equipment_item_id, stock_document_item_id và equipment_asset_id tùy chọn; quantity_change decimal(18,3), occurred_at; index theo kho, thiết bị và thời gian. |
+| event_equipment_requests | FK event_id, requested_by tùy chọn; trạng thái, ghi chú. |
+| event_equipment_request_items | FK event_equipment_request_id, equipment_item_id; số lượng. |
+| equipment_handovers | FK event_id, event_equipment_request_id, handed_over_by và received_by; ba FK sau tùy chọn. Thời điểm bàn giao và trạng thái. |
+| equipment_handover_items | FK equipment_handover_id, equipment_item_id, equipment_asset_id tùy chọn; số lượng. |
+| equipment_returns | FK equipment_handover_id, received_by tùy chọn; returned_at. Nhiều phiếu thu hồi có thể cùng tham chiếu một phiếu bàn giao. |
+| equipment_return_items | FK equipment_return_id và equipment_handover_item_id; số lượng và condition. |
+| equipment_inspections | FK event_id và inspected_by tùy chọn; inspected_at, phase, notes. |
+| equipment_inspection_items | FK equipment_inspection_id, equipment_item_id, equipment_asset_id tùy chọn; số lượng, condition. |
+| equipment_incidents | FK equipment_item_id; event_id, equipment_asset_id và reported_by tùy chọn; type, status, quantity, occurred_at. |
+
+## Thuê ngoài
+
+| Bảng | Mục đích và FK |
+|---|---|
+| suppliers | Nhà cung cấp: name, email, phone, address; soft delete. |
+| equipment_rentals | FK supplier_id, event_id tùy chọn; number duy nhất, status, starts_at, due_at, returned_at, total_cost decimal(18,2). |
+| equipment_rental_items | FK equipment_rental_id, equipment_item_id tùy chọn; description, quantity decimal(18,3), cost decimal(18,2). |
+
+## Bảng hạ tầng có sẵn
+
+`migrations`, `cache`, `cache_locks`, `jobs`, `job_batches`, `failed_jobs`, `sessions`, `password_reset_tokens`, `passkeys` là hạ tầng Laravel/Fortify. `teams`, `team_members`, `team_invitations` và users.current_team_id thuộc bộ khởi tạo đã có, được giữ lại để không phá mã hoặc dữ liệu hiện hữu; chúng không phải mô hình phân vùng dữ liệu nghiệp vụ EventManager. `team_members` liên kết teams/users, `team_invitations` liên kết teams/users.
+
+## Quan hệ tổng thể
+
+```mermaid
+erDiagram
+    USERS }o--o{ ROLES : role_user
+    ROLES }o--o{ PERMISSIONS : permission_role
+    USERS o|--o| EMPLOYEES : account
+    DEPARTMENTS o|--o{ EMPLOYEES : contains
+    POSITIONS o|--o{ EMPLOYEES : classifies
+    CUSTOMERS o|--o{ EVENTS : owns
+    EVENTS ||--o{ EVENT_LOCATIONS : contains
+    VENUES ||--o{ EVENT_LOCATIONS : hosts
+    EVENTS ||--o{ EVENT_SCHEDULES : schedules
+    EVENT_LOCATIONS o|--o{ EVENT_SCHEDULES : location
+    EVENTS }o--o{ EMPLOYEES : assignments_and_managers
+    EMPLOYEES ||--o{ ATTENDANCE_RECORDS : records
+    EVENTS ||--o{ EVENT_TASKS : tasks
+    EQUIPMENT_CATEGORIES o|--o{ EQUIPMENT_ITEMS : groups
+    EQUIPMENT_ITEMS ||--o{ EQUIPMENT_ASSETS : serials
+    EQUIPMENT_ASSETS ||--o{ EQUIPMENT_ASSET_STATUS_HISTORY : history
+    WAREHOUSES ||--o{ STOCK_BALANCES : holds
+    EQUIPMENT_ITEMS ||--o{ STOCK_BALANCES : balances
+    STOCK_DOCUMENTS ||--o{ STOCK_DOCUMENT_ITEMS : contains
+    STOCK_DOCUMENT_ITEMS o|--o{ STOCK_MOVEMENTS : records
+    EVENTS ||--o{ EVENT_EQUIPMENT_REQUESTS : requests
+    EVENT_EQUIPMENT_REQUESTS ||--o{ EVENT_EQUIPMENT_REQUEST_ITEMS : contains
+    EVENTS ||--o{ EQUIPMENT_HANDOVERS : handovers
+    EQUIPMENT_HANDOVERS ||--o{ EQUIPMENT_HANDOVER_ITEMS : contains
+    EQUIPMENT_HANDOVERS ||--o{ EQUIPMENT_RETURNS : returns
+    EQUIPMENT_RETURNS ||--o{ EQUIPMENT_RETURN_ITEMS : contains
+    EQUIPMENT_HANDOVER_ITEMS ||--o{ EQUIPMENT_RETURN_ITEMS : returned
+    EQUIPMENT_INSPECTIONS ||--o{ EQUIPMENT_INSPECTION_ITEMS : contains
+    EQUIPMENT_ITEMS ||--o{ EQUIPMENT_INCIDENTS : incidents
+    SUPPLIERS ||--o{ EQUIPMENT_RENTALS : rents
+    EQUIPMENT_RENTALS ||--o{ EQUIPMENT_RENTAL_ITEMS : contains
+```
+
+## Ràng buộc và nghiệp vụ chưa chốt
+
+Các FK nghiệp vụ chủ yếu dùng RESTRICT để bảo toàn lịch sử. FK bảng phân quyền dùng CASCADE cho liên kết. Bản ghi danh mục chính hỗ trợ soft delete; unique vẫn áp dụng cho bản ghi đã xóa mềm. Các dòng nghiệp vụ dùng số lượng decimal; tiền dùng decimal(18,2). Một số quy tắc xuyên dòng chưa có ràng buộc vật lý: tổng số thu hồi không vượt bàn giao, serial thuộc đúng loại thiết bị, số lượng serial, số lượng dương, và đồng nhất sự kiện giữa phiếu liên quan. Các nghiệp vụ sau này cần xác thực, khóa dữ liệu và ghi đồng thời bằng transaction; schema chưa tự thực hiện ghi sổ.
+
+Cần thống nhất danh mục status/type/condition, đơn vị và độ chính xác số lượng, thời điểm ghi sổ, duyệt/hủy chứng từ, chuyển kho, kiểm kê, hoàn trả và xử lý mất/hỏng/tiêu hao; chính sách trạng thái serial, ghi nhận thuê và chi phí; quy tắc chấm công, OT, duyệt, nghỉ và lương; phạm vi quyền, nội dung và thời hạn lưu audit. Chưa có logic áp đặt các quy tắc này.

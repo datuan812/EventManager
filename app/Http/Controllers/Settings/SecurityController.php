@@ -5,7 +5,10 @@ namespace App\Http\Controllers\Settings;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\PasswordUpdateRequest;
 use App\Http\Requests\Settings\TwoFactorAuthenticationRequest;
+use App\Models\AuditLog;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -55,9 +58,19 @@ class SecurityController extends Controller
      */
     public function update(PasswordUpdateRequest $request): RedirectResponse
     {
-        $request->user()->update([
-            'password' => $request->password,
-        ]);
+        DB::transaction(function () use ($request): void {
+            $request->user()->update([
+                'password' => $request->password,
+                'must_change_password' => false,
+            ]);
+            AuditLog::create([
+                'user_id' => $request->user()->id,
+                'action' => 'user.password_changed',
+                'subject_type' => User::class,
+                'subject_id' => $request->user()->id,
+                'ip_address' => $request->ip(),
+            ]);
+        });
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Password updated.')]);
 

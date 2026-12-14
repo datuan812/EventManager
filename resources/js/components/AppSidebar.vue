@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Link, usePage } from '@inertiajs/vue3';
+import { Link } from '@inertiajs/vue3';
 import { BookOpen, FolderGit2, LayoutGrid } from '@lucide/vue';
 import { computed } from 'vue';
 import AppLogo from '@/components/AppLogo.vue';
@@ -19,10 +19,8 @@ import {
 import { dashboard } from '@/routes';
 import type { NavItem } from '@/types';
 
-const page = usePage();
-
 const dashboardUrl = computed(() =>
-    page.props.currentTeam ? dashboard(page.props.currentTeam.slug).url : '/',
+    dashboard().url,
 );
 
 const mainNavItems = computed<NavItem[]>(() => [

@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
@@ -35,7 +36,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property-read Collection<int, Membership> $teamMemberships
  * @property-read Collection<int, Team> $teams
  */
-#[Fillable(['name', 'username', 'email', 'password', 'status', 'current_team_id'])]
+#[Fillable(['name', 'username', 'email', 'password', 'status', 'must_change_password', 'current_team_id'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
 class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 {
@@ -48,6 +49,34 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     }
 
     /**
+     * @return array<string, list<string>>
+     */
+    public function effectivePermissions(): array
+    {
+        $permissions = [];
+
+        foreach ($this->roles()->with('permissions')->get() as $role) {
+            foreach ($role->permissions as $permission) {
+                $permissions[$permission->code][] = $permission->pivot->scope;
+            }
+        }
+
+        return array_map(fn (array $scopes): array => array_values(array_unique($scopes)), $permissions);
+    }
+
+    public function hasPermissionScope(string $permission, string $scope): bool
+    {
+        $scopes = $this->effectivePermissions()[$permission] ?? [];
+
+        return in_array($scope, $scopes, true) || in_array('ALL', $scopes, true);
+    }
+
+    public function employee(): HasOne
+    {
+        return $this->hasOne(Employee::class);
+    }
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>
@@ -56,6 +85,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     {
         return [
             'email_verified_at' => 'datetime',
+            'must_change_password' => 'boolean',
             'password' => 'hashed',
             'two_factor_confirmed_at' => 'datetime',
         ];

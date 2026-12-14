@@ -10,8 +10,10 @@ use App\Http\Responses\RegisterResponse;
 use App\Http\Responses\TwoFactorLoginResponse;
 use App\Http\Responses\VerifyEmailResponse;
 use App\Models\TeamInvitation;
+use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
@@ -23,6 +25,7 @@ use Laravel\Fortify\Contracts\VerifyEmailResponse as VerifyEmailResponseContract
 use Laravel\Fortify\Features;
 use Laravel\Fortify\Fortify;
 use Laravel\Passkeys\Contracts\PasskeyLoginResponse as PasskeyLoginResponseContract;
+use Laravel\Passkeys\Passkeys;
 
 class FortifyServiceProvider extends ServiceProvider
 {
@@ -43,6 +46,23 @@ class FortifyServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Passkeys::authorizeLoginUsing(fn (Request $request, User $user): bool => $user->status === 'ACTIVE');
+        Fortify::authenticateUsing(function (Request $request): ?User {
+            $identifier = $request->input(Fortify::username());
+            $password = $request->input('password');
+
+            if (! is_string($identifier) || ! is_string($password)) {
+                return null;
+            }
+
+            $user = User::query()
+                ->where(fn ($query) => $query->where('email', $identifier)->orWhere('username', $identifier))
+                ->first();
+
+            return $user && $user->status === 'ACTIVE' && Hash::check($password, $user->password)
+                ? $user
+                : null;
+        });
         $this->configureActions();
         $this->configureViews();
         $this->configureRateLimiting();

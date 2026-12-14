@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Form, Head } from '@inertiajs/vue3';
+import { Form, Head, usePage } from '@inertiajs/vue3';
 import SecurityController from '@/actions/App/Http/Controllers/Settings/SecurityController';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
@@ -19,12 +19,13 @@ type Props = {
     ManageTwoFactorProps;
 
 const props = defineProps<Props>();
+const page = usePage();
 
 defineOptions({
     layout: {
         breadcrumbs: [
             {
-                title: 'Security settings',
+                title: 'Bảo mật',
                 href: edit(),
             },
         ],
@@ -33,15 +34,22 @@ defineOptions({
 </script>
 
 <template>
-    <Head title="Security settings" />
+    <Head title="Bảo mật" />
 
-    <h1 class="sr-only">Security settings</h1>
+    <h1 class="sr-only">Bảo mật</h1>
+
+    <div
+        v-if="page.props.auth.user.must_change_password === true"
+        class="rounded-xl border border-primary/20 bg-primary/5 p-4 text-sm text-foreground"
+    >
+        Bạn cần đổi mật khẩu tạm thời trước khi tiếp tục sử dụng hệ thống.
+    </div>
 
     <div class="space-y-6">
         <Heading
             variant="small"
-            title="Update password"
-            description="Ensure your account is using a long, random password to stay secure"
+            title="Đổi mật khẩu"
+            description="Sử dụng mật khẩu đủ mạnh để bảo vệ tài khoản của bạn"
         />
 
         <Form
@@ -59,38 +67,38 @@ defineOptions({
             v-slot="{ errors, processing }"
         >
             <div class="grid gap-2">
-                <Label for="current_password">Current password</Label>
+                <Label for="current_password">Mật khẩu hiện tại</Label>
                 <PasswordInput
                     id="current_password"
                     name="current_password"
                     class="mt-1 block w-full"
                     autocomplete="current-password"
-                    placeholder="Current password"
+                    placeholder="Nhập mật khẩu hiện tại"
                 />
                 <InputError :message="errors.current_password" />
             </div>
 
             <div class="grid gap-2">
-                <Label for="password">New password</Label>
+                <Label for="password">Mật khẩu mới</Label>
                 <PasswordInput
                     id="password"
                     name="password"
                     class="mt-1 block w-full"
                     autocomplete="new-password"
-                    placeholder="New password"
+                    placeholder="Nhập mật khẩu mới"
                     :passwordrules="props.passwordRules"
                 />
                 <InputError :message="errors.password" />
             </div>
 
             <div class="grid gap-2">
-                <Label for="password_confirmation">Confirm password</Label>
+                <Label for="password_confirmation">Xác nhận mật khẩu</Label>
                 <PasswordInput
                     id="password_confirmation"
                     name="password_confirmation"
                     class="mt-1 block w-full"
                     autocomplete="new-password"
-                    placeholder="Confirm password"
+                    placeholder="Nhập lại mật khẩu mới"
                     :passwordrules="props.passwordRules"
                 />
                 <InputError :message="errors.password_confirmation" />
@@ -101,7 +109,7 @@ defineOptions({
                     :disabled="processing"
                     data-test="update-password-button"
                 >
-                    Save
+                    Lưu mật khẩu
                 </Button>
             </div>
         </Form>

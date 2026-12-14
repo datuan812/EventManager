@@ -17,11 +17,18 @@ withDefaults(defineProps<Props>(), {
 
 <template>
     <AppShell variant="sidebar">
-        <AppSidebar />
-        <AppContent variant="sidebar" class="min-w-0 overflow-x-clip">
+        <div class="flex min-h-svh w-full min-w-0 flex-col">
             <AppSidebarHeader :breadcrumbs="breadcrumbs" />
-            <slot />
-        </AppContent>
+            <div class="flex min-h-0 min-w-0 flex-1">
+                <AppSidebar />
+                <AppContent
+                    variant="sidebar"
+                    class="m-2 min-w-0 overflow-x-clip rounded-xl border border-border bg-[var(--main-content)] sm:m-3"
+                >
+                    <slot />
+                </AppContent>
+            </div>
+        </div>
         <Toaster />
     </AppShell>
 </template>

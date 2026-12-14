@@ -11,8 +11,8 @@ import { email } from '@/routes/password';
 
 defineOptions({
     layout: {
-        title: 'Forgot password',
-        description: 'Enter your email to receive a password reset link',
+        title: 'Quên mật khẩu',
+        description: 'Nhập email để nhận liên kết đặt lại mật khẩu',
     },
 });
 
@@ -22,7 +22,7 @@ defineProps<{
 </script>
 
 <template>
-    <Head title="Forgot password" />
+    <Head title="Quên mật khẩu" />
 
     <div
         v-if="status"
@@ -34,7 +34,7 @@ defineProps<{
     <div class="space-y-6">
         <Form v-bind="email.form()" v-slot="{ errors, processing }">
             <div class="grid gap-2">
-                <Label for="email">Email address</Label>
+                <Label for="email">Địa chỉ email</Label>
                 <Input
                     id="email"
                     type="email"
@@ -53,14 +53,14 @@ defineProps<{
                     data-test="email-password-reset-link-button"
                 >
                     <Spinner v-if="processing" />
-                    Email password reset link
+                    Gửi liên kết đặt lại mật khẩu
                 </Button>
             </div>
         </Form>
 
         <div class="space-x-1 text-center text-sm text-muted-foreground">
-            <span>Or, return to</span>
-            <TextLink :href="login()">log in</TextLink>
+            <span>Hoặc quay lại</span>
+            <TextLink :href="login()">đăng nhập</TextLink>
         </div>
     </div>
 </template>

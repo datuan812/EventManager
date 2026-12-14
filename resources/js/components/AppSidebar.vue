@@ -1,77 +1,130 @@
 <script setup lang="ts">
-import { Link } from '@inertiajs/vue3';
-import { BookOpen, FolderGit2, LayoutGrid } from '@lucide/vue';
+import { usePage } from '@inertiajs/vue3';
+import {
+    BriefcaseBusiness,
+    Building2,
+    Handshake,
+    UserRound,
+    LayoutGrid,
+    ShieldCheck,
+    UsersRound,
+} from '@lucide/vue';
 import { computed } from 'vue';
-import AppLogo from '@/components/AppLogo.vue';
-import NavFooter from '@/components/NavFooter.vue';
 import NavMain from '@/components/NavMain.vue';
-import NavUser from '@/components/NavUser.vue';
-import TeamSwitcher from '@/components/TeamSwitcher.vue';
 import {
     Sidebar,
     SidebarContent,
     SidebarFooter,
-    SidebarHeader,
-    SidebarMenu,
-    SidebarMenuButton,
-    SidebarMenuItem,
+    SidebarTrigger,
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
+import {
+    users,
+    access,
+    departments,
+    positions,
+    customers,
+    employees,
+} from '@/routes/workspace';
 import type { NavItem } from '@/types';
 
-const dashboardUrl = computed(() =>
-    dashboard().url,
-);
+const dashboardUrl = computed(() => dashboard().url);
 
-const mainNavItems = computed<NavItem[]>(() => [
-    {
-        title: 'Dashboard',
-        href: dashboardUrl.value,
-        icon: LayoutGrid,
-    },
-]);
-
-const footerNavItems: NavItem[] = [
-    {
-        title: 'Repository',
-        href: 'https://github.com/laravel/vue-starter-kit',
-        icon: FolderGit2,
-    },
-    {
-        title: 'Documentation',
-        href: 'https://laravel.com/docs/starter-kits#vue',
-        icon: BookOpen,
-    },
-];
+const page = usePage();
+const mainNavItems = computed<NavItem[]>(() => {
+    const items: NavItem[] = [
+        {
+            title: 'Tổng quan',
+            href: dashboardUrl.value,
+            icon: LayoutGrid,
+        },
+    ];
+    if (
+        page.props.auth.permissions?.['users.view']?.some((scope) =>
+            ['SELF', 'ALL'].includes(scope),
+        )
+    ) {
+        items.push({ title: 'Tài khoản', href: users(), icon: UsersRound });
+    }
+    if (page.props.auth.permissions?.['departments.view']?.includes('ALL')) {
+        items.push({
+            title: 'Phòng ban',
+            href: departments(),
+            icon: Building2,
+        });
+    }
+    if (
+        page.props.auth.permissions?.['employees.view']?.some((scope) =>
+            ['ALL', 'SELF', 'MANAGED'].includes(scope),
+        )
+    ) {
+        items.push({ title: 'Nhân viên', href: employees(), icon: UserRound });
+    }
+    if (page.props.auth.permissions?.['positions.view']?.includes('ALL')) {
+        items.push({
+            title: 'Chức vụ',
+            href: positions(),
+            icon: BriefcaseBusiness,
+        });
+    }
+    if (page.props.auth.permissions?.['customers.view']?.includes('ALL')) {
+        items.push({ title: 'Khách hàng', href: customers(), icon: Handshake });
+    }
+    if (page.props.auth.permissions?.['roles.view']?.includes('ALL')) {
+        items.push({
+            title: 'Vai trò & quyền',
+            href: access(),
+            icon: ShieldCheck,
+        });
+    }
+    return items;
+});
 </script>
 
 <template>
-    <Sidebar collapsible="icon" variant="inset">
-        <SidebarHeader>
-            <SidebarMenu>
-                <SidebarMenuItem>
-                    <SidebarMenuButton size="lg" as-child>
-                        <Link :href="dashboardUrl">
-                            <AppLogo />
-                        </Link>
-                    </SidebarMenuButton>
-                </SidebarMenuItem>
-            </SidebarMenu>
-            <SidebarMenu>
-                <SidebarMenuItem>
-                    <TeamSwitcher />
-                </SidebarMenuItem>
-            </SidebarMenu>
-        </SidebarHeader>
-
-        <SidebarContent>
-            <NavMain :items="mainNavItems" />
+    <Sidebar
+        collapsible="icon"
+        variant="sidebar"
+        class="top-[60px] h-[calc(100svh-60px)]"
+    >
+        <SidebarContent class="pt-5">
+            <NavMain
+                :items="
+                    mainNavItems.filter((item) =>
+                        ['Tổng quan', 'Tài khoản', 'Vai trò & quyền'].includes(
+                            item.title,
+                        ),
+                    )
+                "
+            />
+            <NavMain
+                v-if="
+                    mainNavItems.some((item) =>
+                        ['Nhân viên', 'Phòng ban', 'Chức vụ'].includes(
+                            item.title,
+                        ),
+                    )
+                "
+                label="Quản lý nhân sự"
+                :items="
+                    mainNavItems.filter((item) =>
+                        ['Nhân viên', 'Phòng ban', 'Chức vụ'].includes(
+                            item.title,
+                        ),
+                    )
+                "
+            />
+            <NavMain
+                v-if="mainNavItems.some((item) => item.title === 'Khách hàng')"
+                label="Quản lý sự kiện"
+                :items="
+                    mainNavItems.filter((item) => item.title === 'Khách hàng')
+                "
+            />
         </SidebarContent>
-
-        <SidebarFooter>
-            <NavFooter :items="footerNavItems" />
-            <NavUser />
-        </SidebarFooter>
+        <SidebarFooter
+            ><SidebarTrigger class="hidden md:inline-flex"
+        /></SidebarFooter>
     </Sidebar>
     <slot />
 </template>

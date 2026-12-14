@@ -53,7 +53,16 @@ const getStoredAppearance = () => {
         return null;
     }
 
-    return localStorage.getItem('appearance') as Appearance | null;
+    const stored = localStorage.getItem('appearance');
+    const cookie = document.cookie
+        .split('; ')
+        .find((entry) => entry.startsWith('appearance='))
+        ?.slice('appearance='.length);
+    const value = stored || cookie;
+
+    return value === 'light' || value === 'dark' || value === 'system'
+        ? value
+        : null;
 };
 
 const prefersDark = (): boolean => {
@@ -64,10 +73,12 @@ const prefersDark = (): boolean => {
     return window.matchMedia('(prefers-color-scheme: dark)').matches;
 };
 
+const systemDark = ref(prefersDark());
+
 const handleSystemThemeChange = () => {
     const currentAppearance = getStoredAppearance();
-
-    updateTheme(currentAppearance || 'system');
+    systemDark.value = prefersDark();
+    updateTheme(currentAppearance || 'light');
 };
 
 export function initializeTheme(): void {
@@ -77,19 +88,17 @@ export function initializeTheme(): void {
 
     // Initialize theme from saved preference or default to system...
     const savedAppearance = getStoredAppearance();
-    updateTheme(savedAppearance || 'system');
+    updateTheme(savedAppearance || 'light');
 
     // Set up system theme change listener...
     mediaQuery()?.addEventListener('change', handleSystemThemeChange);
 }
 
-const appearance = ref<Appearance>('system');
+const appearance = ref<Appearance>('light');
 
 export function useAppearance(): UseAppearanceReturn {
     onMounted(() => {
-        const savedAppearance = localStorage.getItem(
-            'appearance',
-        ) as Appearance | null;
+        const savedAppearance = getStoredAppearance();
 
         if (savedAppearance) {
             appearance.value = savedAppearance;
@@ -98,7 +107,7 @@ export function useAppearance(): UseAppearanceReturn {
 
     const resolvedAppearance = computed<ResolvedAppearance>(() => {
         if (appearance.value === 'system') {
-            return prefersDark() ? 'dark' : 'light';
+            return systemDark.value ? 'dark' : 'light';
         }
 
         return appearance.value;

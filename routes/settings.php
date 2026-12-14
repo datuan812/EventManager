@@ -27,6 +27,9 @@ Route::middleware(['auth'])->group(function () {
     Route::get('settings/sessions', [SessionController::class, 'index'])
         ->middleware(RequirePassword::class)
         ->name('sessions.index');
+    Route::inertia('settings/session-management', 'settings/Sessions')
+        ->middleware(RequirePassword::class)
+        ->name('sessions.page');
     Route::delete('settings/sessions/{reference}', [SessionController::class, 'destroy'])
         ->middleware(RequirePassword::class)
         ->name('sessions.destroy');

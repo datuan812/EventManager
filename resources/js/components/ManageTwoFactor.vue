@@ -31,8 +31,8 @@ onUnmounted(() => clearTwoFactorAuthData());
     <div v-if="canManageTwoFactor" class="space-y-6">
         <Heading
             variant="small"
-            title="Two-factor authentication"
-            description="Manage your two-factor authentication settings"
+            title="Xác thực hai yếu tố"
+            description="Quản lý cài đặt xác thực hai yếu tố"
         />
 
         <div
@@ -40,14 +40,13 @@ onUnmounted(() => clearTwoFactorAuthData());
             class="flex flex-col items-start justify-start space-y-4"
         >
             <p class="text-sm text-muted-foreground">
-                When you enable two-factor authentication, you will be prompted
-                for a secure pin during login. This pin can be retrieved from a
-                TOTP-supported application on your phone.
+                Khi bật xác thực hai yếu tố, bạn cần nhập mã từ ứng dụng xác
+                thực trên điện thoại khi đăng nhập.
             </p>
 
             <div>
                 <Button v-if="hasSetupData" @click="showSetupModal = true">
-                    <ShieldCheck />Continue setup
+                    <ShieldCheck />Tiếp tục thiết lập
                 </Button>
                 <Form
                     v-else
@@ -56,7 +55,7 @@ onUnmounted(() => clearTwoFactorAuthData());
                     #default="{ processing }"
                 >
                     <Button type="submit" :disabled="processing">
-                        Enable 2FA
+                        Bật xác thực hai yếu tố
                     </Button>
                 </Form>
             </div>
@@ -64,9 +63,8 @@ onUnmounted(() => clearTwoFactorAuthData());
 
         <div v-else class="flex flex-col items-start justify-start space-y-4">
             <p class="text-sm text-muted-foreground">
-                You will be prompted for a secure, random pin during login,
-                which you can retrieve from the TOTP-supported application on
-                your phone.
+                Khi đăng nhập, hãy nhập mã từ ứng dụng xác thực trên điện thoại
+                của bạn.
             </p>
 
             <div class="relative inline">
@@ -76,7 +74,7 @@ onUnmounted(() => clearTwoFactorAuthData());
                         type="submit"
                         :disabled="processing"
                     >
-                        Disable 2FA
+                        Tắt xác thực hai yếu tố
                     </Button>
                 </Form>
             </div>

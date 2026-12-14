@@ -8,24 +8,24 @@ import { toUrl } from '@/lib/utils';
 import { edit as editAppearance } from '@/routes/appearance';
 import { edit as editProfile } from '@/routes/profile';
 import { edit as editSecurity } from '@/routes/security';
-import { index as teams } from '@/routes/teams';
+import { page as sessionsPage } from '@/routes/sessions';
 import type { NavItem } from '@/types';
 
 const sidebarNavItems: NavItem[] = [
     {
-        title: 'Profile',
+        title: 'Thông tin cá nhân',
         href: editProfile(),
     },
     {
-        title: 'Security',
+        title: 'Bảo mật',
         href: editSecurity(),
     },
     {
-        title: 'Teams',
-        href: teams(),
+        title: 'Phiên đăng nhập',
+        href: sessionsPage(),
     },
     {
-        title: 'Appearance',
+        title: 'Giao diện',
         href: editAppearance(),
     },
 ];
@@ -36,8 +36,8 @@ const { isCurrentOrParentUrl } = useCurrentUrl();
 <template>
     <div class="px-4 py-6">
         <Heading
-            title="Settings"
-            description="Manage your profile and account settings"
+            title="Cài đặt"
+            description="Quản lý thông tin cá nhân và bảo mật tài khoản"
         />
 
         <div class="flex flex-col lg:flex-row lg:space-x-12">

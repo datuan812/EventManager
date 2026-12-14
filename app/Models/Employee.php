@@ -12,7 +12,22 @@ class Employee extends Model
 {
     use SoftDeletes;
 
-    protected $fillable = ['user_id', 'department_id', 'position_id', 'name', 'employee_type', 'status', 'phone'];
+    protected $fillable = ['code', 'user_id', 'department_id', 'position_id', 'manager_id', 'name', 'employee_type', 'status', 'phone', 'email', 'avatar_path', 'gender', 'date_of_birth', 'address', 'notes', 'started_at', 'ended_at'];
+
+    protected function casts(): array
+    {
+        return ['date_of_birth' => 'date', 'started_at' => 'date', 'ended_at' => 'date'];
+    }
+
+    public function manager(): BelongsTo
+    {
+        return $this->belongsTo(Employee::class, 'manager_id');
+    }
+
+    public function directReports(): HasMany
+    {
+        return $this->hasMany(Employee::class, 'manager_id');
+    }
 
     public function user(): BelongsTo
     {

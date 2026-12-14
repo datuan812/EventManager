@@ -1,58 +1,138 @@
 <script setup lang="ts">
-import { Head } from '@inertiajs/vue3';
-import PendingInvitationsModal from '@/components/PendingInvitationsModal.vue';
-import PlaceholderPattern from '@/components/PlaceholderPattern.vue';
+import { Head, Link, usePage } from '@inertiajs/vue3';
+import {
+    ArrowRight,
+    CalendarDays,
+    CircleHelp,
+    Settings2,
+    ShieldCheck,
+} from '@lucide/vue';
 import { dashboard } from '@/routes';
-import type { DashboardInvitation } from '@/types';
+import { edit as profile } from '@/routes/profile';
+import { edit as security } from '@/routes/security';
 
-defineProps<{
-    pendingInvitations?: DashboardInvitation[];
-}>();
-
+const page = usePage();
 defineOptions({
-    layout: () => ({
-        breadcrumbs: [
-            {
-                title: 'Dashboard',
-                href: dashboard(),
-            },
-        ],
-    }),
+    layout: { breadcrumbs: [{ title: 'Tổng quan', href: dashboard() }] },
 });
 </script>
 
 <template>
-    <Head title="Dashboard" />
+    <div class="mx-auto w-full max-w-7xl px-5 py-8 sm:px-8 lg:px-10 lg:py-10">
+        <Head title="Tổng quan" />
 
-    <PendingInvitationsModal
-        v-if="pendingInvitations && pendingInvitations.length > 0"
-        :invitations="pendingInvitations"
-    />
-
-    <div
-        class="flex h-full flex-1 flex-col gap-4 overflow-x-auto rounded-xl p-4"
-    >
-        <div class="grid auto-rows-min gap-4 md:grid-cols-3">
-            <div
-                class="relative aspect-video overflow-hidden rounded-xl border border-sidebar-border/70 dark:border-sidebar-border"
-            >
-                <PlaceholderPattern />
+        <div class="flex flex-wrap items-end justify-between gap-5">
+            <div>
+                <p
+                    class="text-xs font-semibold tracking-[0.16em] text-primary uppercase"
+                >
+                    Không gian làm việc
+                </p>
+                <h1
+                    class="mt-3 text-3xl font-bold tracking-tight text-foreground"
+                >
+                    Xin chào, {{ page.props.auth.user.name }}
+                </h1>
+                <p class="mt-2 text-sm leading-6 text-muted-foreground">
+                    Mọi thứ bạn cần để bắt đầu một ngày làm việc hiệu quả.
+                </p>
             </div>
-            <div
-                class="relative aspect-video overflow-hidden rounded-xl border border-sidebar-border/70 dark:border-sidebar-border"
+            <Link
+                :href="profile()"
+                class="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-2.5 text-sm font-semibold text-foreground shadow-[var(--shadow-surface)] hover:border-primary/30 hover:text-primary"
             >
-                <PlaceholderPattern />
-            </div>
-            <div
-                class="relative aspect-video overflow-hidden rounded-xl border border-sidebar-border/70 dark:border-sidebar-border"
-            >
-                <PlaceholderPattern />
-            </div>
+                <Settings2 class="size-4" /> Cài đặt tài khoản
+            </Link>
         </div>
-        <div
-            class="relative min-h-[100vh] flex-1 rounded-xl border border-sidebar-border/70 md:min-h-min dark:border-sidebar-border"
+
+        <section
+            class="relative mt-8 overflow-hidden rounded-3xl border border-border bg-[var(--banner)] p-7 sm:p-10"
         >
-            <PlaceholderPattern />
+            <div
+                class="pointer-events-none absolute -top-24 -right-12 size-64 rounded-full bg-primary/10 blur-3xl"
+            />
+            <div class="relative max-w-2xl">
+                <span
+                    class="inline-flex items-center gap-2 rounded-full bg-card px-3 py-1.5 text-xs font-semibold text-primary"
+                    ><span class="size-1.5 rounded-full bg-primary" />
+                    EVENTMANAGER</span
+                >
+                <h2 class="mt-5 text-2xl font-bold tracking-tight sm:text-3xl">
+                    Cùng tạo nên những<br /><span
+                        class="text-[var(--banner-heading)]"
+                        >trải nghiệm đáng nhớ.</span
+                    >
+                </h2>
+                <p
+                    class="mt-4 max-w-lg text-sm leading-7 text-muted-foreground"
+                >
+                    Không gian chung giúp đội ngũ kết nối thông tin và chuẩn bị
+                    cho mỗi sự kiện một cách chủ động.
+                </p>
+            </div>
+            <CalendarDays
+                class="absolute right-12 bottom-0 hidden size-40 translate-y-5 rotate-[-10deg] text-primary/10 md:block"
+                stroke-width="1"
+            />
+        </section>
+
+        <section class="mt-10">
+            <div class="flex items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-lg font-bold tracking-tight">
+                        Bắt đầu từ đây
+                    </h2>
+                    <p class="mt-1 text-sm text-muted-foreground">
+                        Những thiết lập hữu ích cho tài khoản của bạn.
+                    </p>
+                </div>
+            </div>
+            <div class="mt-5 grid gap-4 md:grid-cols-2">
+                <Link
+                    :href="profile()"
+                    class="group rounded-2xl border border-border bg-card p-6 shadow-[var(--shadow-surface)] transition hover:border-primary/25 hover:shadow-lg"
+                >
+                    <span
+                        class="grid size-11 place-items-center rounded-xl bg-primary/10 text-primary"
+                        ><Settings2 class="size-5"
+                    /></span>
+                    <div class="mt-5 flex items-center justify-between gap-4">
+                        <h3 class="font-semibold">Thông tin cá nhân</h3>
+                        <ArrowRight
+                            class="size-4 text-muted-foreground transition-transform group-hover:translate-x-1 group-hover:text-primary"
+                        />
+                    </div>
+                    <p class="mt-2 text-sm leading-6 text-muted-foreground">
+                        Xem và cập nhật thông tin tài khoản của bạn.
+                    </p>
+                </Link>
+                <Link
+                    :href="security()"
+                    class="group rounded-2xl border border-border bg-card p-6 shadow-[var(--shadow-surface)] transition hover:border-primary/25 hover:shadow-lg"
+                >
+                    <span
+                        class="grid size-11 place-items-center rounded-xl bg-primary/10 text-primary"
+                        ><ShieldCheck class="size-5"
+                    /></span>
+                    <div class="mt-5 flex items-center justify-between gap-4">
+                        <h3 class="font-semibold">Bảo mật tài khoản</h3>
+                        <ArrowRight
+                            class="size-4 text-muted-foreground transition-transform group-hover:translate-x-1 group-hover:text-primary"
+                        />
+                    </div>
+                    <p class="mt-2 text-sm leading-6 text-muted-foreground">
+                        Quản lý mật khẩu và phương thức bảo mật.
+                    </p>
+                </Link>
+            </div>
+        </section>
+        <div
+            class="mt-8 flex items-start gap-3 rounded-2xl border border-dashed border-border px-5 py-4 text-sm text-muted-foreground"
+        >
+            <CircleHelp class="mt-0.5 size-4 shrink-0 text-primary" />
+            <p>
+                Các chức năng được hiển thị theo quyền truy cập của tài khoản.
+            </p>
         </div>
     </div>
 </template>

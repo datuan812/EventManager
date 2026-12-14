@@ -19,9 +19,11 @@ MySQL `eventmanager` là database duy nhất, charset utf8mb4. Ứng dụng lưu
 
 | Bảng | Mục đích và FK |
 |---|---|
-| departments, positions | Danh mục phòng ban và chức vụ; name, notes, soft delete. |
-| employees | Hồ sơ nhân viên; user_id duy nhất tùy chọn, department_id, position_id; tên, loại nhân sự, trạng thái, điện thoại; soft delete. |
-| customers | Khách hàng: tên, email, điện thoại, liên hệ, địa chỉ; soft delete. |
+| departments | Phòng ban: code duy nhất có thể null cho dữ liệu cũ, name, notes, status, head_employee_id tùy chọn trỏ employees; soft delete. |
+| positions | Chức vụ: code duy nhất có thể null cho dữ liệu cũ, name, notes, status; soft delete. |
+| employees | Hồ sơ nhân viên: code duy nhất có thể null cho dữ liệu cũ, user_id duy nhất tùy chọn, department_id, position_id, manager_id tự tham chiếu; tên, avatar_path, gender, date_of_birth, email, phone, address, notes, started_at, ended_at, employee_type, status; soft delete. |
+| customers | Khách hàng: code duy nhất có thể null cho dữ liệu cũ, name, type, company_name, tax_number, website, status, email, phone, contact_name, address, notes; soft delete. |
+| customer_contacts | Người liên hệ: customer_id, name, position, phone, email, is_primary, status, notes. Cột sinh active_primary_customer_id và unique index đảm bảo tối đa một liên hệ chính ACTIVE mỗi khách hàng. |
 | venues | Địa điểm: tên, địa chỉ, liên hệ; soft delete. |
 | events | Sự kiện: customer_id tùy chọn, tên, trạng thái, starts_at, ends_at; soft delete. |
 | event_locations | FK event_id, venue_id; cặp duy nhất. |
@@ -76,6 +78,7 @@ erDiagram
     DEPARTMENTS o|--o{ EMPLOYEES : contains
     POSITIONS o|--o{ EMPLOYEES : classifies
     CUSTOMERS o|--o{ EVENTS : owns
+    CUSTOMERS ||--o{ CUSTOMER_CONTACTS : contacts
     EVENTS ||--o{ EVENT_LOCATIONS : contains
     VENUES ||--o{ EVENT_LOCATIONS : hosts
     EVENTS ||--o{ EVENT_SCHEDULES : schedules

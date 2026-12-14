@@ -12,6 +12,8 @@ export type User = {
 
 export type Auth = {
     user: User;
+    roles: { id: number; code: string; name: string }[];
+    permissions: Record<string, string[]>;
 };
 
 export type Passkey = {

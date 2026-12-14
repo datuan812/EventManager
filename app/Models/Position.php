@@ -10,7 +10,7 @@ class Position extends Model
 {
     use SoftDeletes;
 
-    protected $fillable = ['name', 'notes'];
+    protected $fillable = ['code', 'name', 'notes', 'status'];
 
     public function employees(): HasMany
     {

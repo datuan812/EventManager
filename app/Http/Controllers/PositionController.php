@@ -32,7 +32,7 @@ class PositionController extends Controller
     {
         Gate::authorize('view', $position);
         if ($request->user()->hasPermissionScope('employees.view', 'ALL')) {
-            $position->load('employees:id,position_id,name,code,status');
+            $position->loadCount('employees');
         }
 
         return response()->json($position);

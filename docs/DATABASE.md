@@ -24,13 +24,13 @@ MySQL `eventmanager` là database duy nhất, charset utf8mb4. Ứng dụng lưu
 | employees | Hồ sơ nhân viên: code duy nhất có thể null cho dữ liệu cũ, user_id duy nhất tùy chọn, department_id, position_id, manager_id tự tham chiếu; tên, avatar_path, gender, date_of_birth, email, phone, address, notes, started_at, ended_at, employee_type, status; soft delete. |
 | customers | Khách hàng: code duy nhất có thể null cho dữ liệu cũ, name, type, company_name, tax_number, website, status, email, phone, contact_name, address, notes; soft delete. |
 | customer_contacts | Người liên hệ: customer_id, name, position, phone, email, is_primary, status, notes. Cột sinh active_primary_customer_id và unique index đảm bảo tối đa một liên hệ chính ACTIVE mỗi khách hàng. |
-| venues | Địa điểm: tên, địa chỉ, liên hệ; soft delete. |
-| events | Sự kiện: customer_id tùy chọn, tên, trạng thái, starts_at, ends_at; soft delete. |
+| venues | Địa điểm: mã duy nhất tùy chọn, tên, địa chỉ, liên hệ, sức chứa, trạng thái; soft delete. |
+| events | Sự kiện: mã duy nhất tùy chọn, loại, customer_id, customer_contact_id, created_by tùy chọn, tên, trạng thái, starts_at, ends_at, mô tả, ghi chú; soft delete. customer_contact_id tham chiếu customer_contacts; created_by tham chiếu users. |
 | event_locations | FK event_id, venue_id; cặp duy nhất. |
-| event_schedules | FK event_id và event_location_id tùy chọn; tên, starts_at, ends_at. FK ghép đảm bảo địa điểm thuộc cùng sự kiện. |
+| event_schedules | FK event_id và event_location_id tùy chọn; tên, loại, trạng thái, mô tả, ghi chú, starts_at, ends_at. FK ghép đảm bảo địa điểm thuộc cùng sự kiện. |
 | event_managers, event_assignments | FK event_id và employee_id; mỗi cặp duy nhất. |
 | event_tasks | FK event_id, employee_id tùy chọn; tên, trạng thái, hạn và mô tả. |
-| event_status_history | FK event_id, user_id tùy chọn; trạng thái, ghi chú, created_at. |
+| event_status_history | FK event_id, user_id tùy chọn; previous_status, status, ghi chú, created_at. |
 | attendance_records | FK employee_id, event_id tùy chọn; starts_at, ends_at tùy chọn và ghi chú. Thời điểm kết thúc có thể thuộc ngày sau. |
 
 ## Kho và thiết bị

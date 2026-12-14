@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, usePage } from '@inertiajs/vue3';
+import { Head, router, usePage } from '@inertiajs/vue3';
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { Button } from '@/components/ui/button';
 import {
@@ -15,6 +15,8 @@ import { Label } from '@/components/ui/label';
 import EntityPicker from '@/features/employees/EntityPicker.vue';
 import * as departments from '@/routes/management/departments';
 import * as positions from '@/routes/management/positions';
+import { show as departmentPage } from '@/routes/workspace/departments';
+import { show as positionPage } from '@/routes/workspace/positions';
 
 type Item = {
     id: number;
@@ -48,7 +50,6 @@ const loading = ref(true);
 const error = ref('');
 const saving = ref(false);
 const editorOpen = ref(false);
-const detailOpen = ref(false);
 const selected = ref<Item | null>(null);
 const form = ref({ code: '', name: '', notes: '' });
 const headId = ref<number | null>(null);
@@ -119,21 +120,12 @@ function openEditor(item: Item | null) {
     error.value = '';
     editorOpen.value = true;
 }
-async function show(item: Item) {
-    error.value = '';
-    try {
-        const response = await fetch(api().show.url(item.id), {
-            headers: { Accept: 'application/json' },
-        });
-        if (!response.ok) throw new Error('Không thể tải chi tiết.');
-        selected.value = (await response.json()) as Item;
-        detailOpen.value = true;
-    } catch (reason) {
-        error.value =
-            reason instanceof Error
-                ? reason.message
-                : 'Không thể tải chi tiết.';
-    }
+function show(item: Item) {
+    router.visit(
+        props.kind === 'departments'
+            ? departmentPage.url(item.id)
+            : positionPage.url(item.id),
+    );
 }
 async function send(url: string, method: string, body: object) {
     const cookie = document.cookie
@@ -429,36 +421,6 @@ onBeforeUnmount(() => {
                         }}</Button></DialogFooter
                     >
                 </form></DialogContent
-            ></Dialog
-        >
-        <Dialog v-model:open="detailOpen"
-            ><DialogContent
-                ><DialogHeader
-                    ><DialogTitle>{{ selected?.name }}</DialogTitle
-                    ><DialogDescription
-                        >Mã: {{ selected?.code || '—' }}</DialogDescription
-                    ></DialogHeader
-                >
-                <p class="text-sm">{{ selected?.notes || 'Chưa có mô tả.' }}</p>
-                <p v-if="selected?.head" class="text-sm">
-                    Trưởng phòng: {{ selected.head.name }}
-                </p>
-                <div v-if="selected?.employees" class="space-y-2">
-                    <h3 class="font-semibold">Nhân viên</h3>
-                    <p
-                        v-if="!selected.employees.length"
-                        class="text-sm text-muted-foreground"
-                    >
-                        Chưa có nhân viên.
-                    </p>
-                    <p
-                        v-for="employee in selected.employees"
-                        :key="employee.id"
-                        class="text-sm"
-                    >
-                        {{ employee.name }} · {{ employee.code || '—' }}
-                    </p>
-                </div></DialogContent
             ></Dialog
         >
     </div>

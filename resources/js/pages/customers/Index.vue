@@ -1,19 +1,15 @@
 <script setup lang="ts">
-import { Head, usePage } from '@inertiajs/vue3';
+import { Head, router, usePage } from '@inertiajs/vue3';
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import CustomerEditor from '@/features/customers/CustomerEditor.vue';
-import ContactsPanel from '@/features/customers/ContactsPanel.vue';
 import { writeCustomer } from '@/features/customers/api';
 import type { Customer } from '@/features/customers/types';
+import {
+    create as createPage,
+    edit as editPage,
+    show as showPage,
+} from '@/routes/workspace/customers';
 import {
     index,
     status as changeCustomerStatus,
@@ -34,9 +30,6 @@ const page = ref(1);
 const loading = ref(true);
 const saving = ref(false);
 const error = ref('');
-const editorOpen = ref(false);
-const detailOpen = ref(false);
-const selected = ref<Customer | null>(null);
 let controller: AbortController | undefined;
 let timer: ReturnType<typeof setTimeout> | undefined;
 function can(action: string) {
@@ -85,12 +78,10 @@ watch([filter, type], () => {
     void load();
 });
 function edit(customer: Customer | null) {
-    selected.value = customer;
-    editorOpen.value = true;
+    router.visit(customer ? editPage.url(customer.id) : createPage.url());
 }
 function show(customer: Customer) {
-    selected.value = customer;
-    detailOpen.value = true;
+    router.visit(showPage.url(customer.id));
 }
 function changePage(next: number) {
     page.value = next;
@@ -148,11 +139,6 @@ onBeforeUnmount(() => {
                 >Thêm khách hàng</Button
             >
         </div>
-        <CustomerEditor
-            v-model:open="editorOpen"
-            :customer="selected"
-            @saved="load"
-        />
         <p
             v-if="error"
             role="alert"
@@ -291,48 +277,5 @@ onBeforeUnmount(() => {
                 >
             </div>
         </div>
-        <Dialog v-model:open="detailOpen"
-            ><DialogContent class="max-h-[90vh] overflow-y-auto sm:max-w-2xl"
-                ><DialogHeader
-                    ><DialogTitle>{{ selected?.name }}</DialogTitle
-                    ><DialogDescription
-                        >Mã: {{ selected?.code || '—' }}</DialogDescription
-                    ></DialogHeader
-                >
-                <div v-if="selected" class="space-y-5">
-                    <div class="grid gap-3 text-sm sm:grid-cols-2">
-                        <p>
-                            <strong>Email:</strong> {{ selected.email || '—' }}
-                        </p>
-                        <p>
-                            <strong>Điện thoại:</strong>
-                            {{ selected.phone || '—' }}
-                        </p>
-                        <p>
-                            <strong>Địa chỉ:</strong>
-                            {{ selected.address || '—' }}
-                        </p>
-                        <p>
-                            <strong>Mã số thuế:</strong>
-                            {{ selected.tax_number || '—' }}
-                        </p>
-                        <p>
-                            <strong>Đại diện:</strong>
-                            {{ selected.contact_name || '—' }}
-                        </p>
-                        <p>
-                            <strong>Website:</strong>
-                            {{ selected.website || '—' }}
-                        </p>
-                    </div>
-                    <p class="text-sm">
-                        {{ selected.notes || 'Chưa có ghi chú.' }}
-                    </p>
-                    <ContactsPanel
-                        :key="selected.id"
-                        :customer-id="selected.id"
-                        :can-manage="can('manage-contacts')"
-                    /></div></DialogContent
-        ></Dialog>
     </div>
 </template>

@@ -4,6 +4,9 @@ import {
     BriefcaseBusiness,
     Building2,
     Handshake,
+    MapPin,
+    CalendarDays,
+    CalendarRange,
     UserRound,
     LayoutGrid,
     ShieldCheck,
@@ -25,6 +28,9 @@ import {
     positions,
     customers,
     employees,
+    venues,
+    events,
+    eventCalendar,
 } from '@/routes/workspace';
 import type { NavItem } from '@/types';
 
@@ -69,6 +75,21 @@ const mainNavItems = computed<NavItem[]>(() => {
     }
     if (page.props.auth.permissions?.['customers.view']?.includes('ALL')) {
         items.push({ title: 'Khách hàng', href: customers(), icon: Handshake });
+    }
+    if (page.props.auth.permissions?.['venues.view']?.includes('ALL')) {
+        items.push({ title: 'Địa điểm', href: venues(), icon: MapPin });
+    }
+    if (
+        page.props.auth.permissions?.['events.view']?.some((scope) =>
+            ['ALL', 'MANAGED', 'ASSIGNED'].includes(scope),
+        )
+    ) {
+        items.push({ title: 'Sự kiện', href: events(), icon: CalendarRange });
+        items.push({
+            title: 'Lịch sự kiện',
+            href: eventCalendar(),
+            icon: CalendarDays,
+        });
     }
     if (page.props.auth.permissions?.['roles.view']?.includes('ALL')) {
         items.push({
@@ -115,10 +136,26 @@ const mainNavItems = computed<NavItem[]>(() => {
                 "
             />
             <NavMain
-                v-if="mainNavItems.some((item) => item.title === 'Khách hàng')"
+                v-if="
+                    mainNavItems.some((item) =>
+                        [
+                            'Khách hàng',
+                            'Địa điểm',
+                            'Sự kiện',
+                            'Lịch sự kiện',
+                        ].includes(item.title),
+                    )
+                "
                 label="Quản lý sự kiện"
                 :items="
-                    mainNavItems.filter((item) => item.title === 'Khách hàng')
+                    mainNavItems.filter((item) =>
+                        [
+                            'Khách hàng',
+                            'Địa điểm',
+                            'Sự kiện',
+                            'Lịch sự kiện',
+                        ].includes(item.title),
+                    )
                 "
             />
         </SidebarContent>

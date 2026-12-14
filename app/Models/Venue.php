@@ -10,7 +10,7 @@ class Venue extends Model
 {
     use SoftDeletes;
 
-    protected $fillable = ['name', 'notes', 'address', 'contact_name', 'phone'];
+    protected $fillable = ['code', 'name', 'notes', 'address', 'contact_name', 'phone', 'capacity', 'status'];
 
     public function eventLocations(): HasMany
     {

@@ -5,15 +5,20 @@ use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DepartmentController;
 use App\Http\Controllers\EmployeeController;
+use App\Http\Controllers\EventController;
+use App\Http\Controllers\EventScheduleController;
 use App\Http\Controllers\PositionController;
 use App\Http\Controllers\RoleManagementController;
 use App\Http\Controllers\Teams\TeamInvitationController;
 use App\Http\Controllers\UserManagementController;
+use App\Http\Controllers\VenueController;
 use App\Models\Customer;
 use App\Models\Department;
 use App\Models\Employee;
+use App\Models\Event;
 use App\Models\Position;
 use App\Models\User;
+use App\Models\Venue;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
@@ -24,6 +29,58 @@ Route::inertia('/', 'Welcome')->name('home');
 Route::get('dashboard', DashboardController::class)->middleware('auth')->name('dashboard');
 
 Route::middleware(['auth'])->group(function () {
+    Route::get('workspace/events', function () {
+        Gate::authorize('viewAny', Event::class);
+
+        return Inertia::render('events/Index');
+    })->name('workspace.events');
+    Route::get('workspace/event-calendar', function () {
+        Gate::authorize('viewAny', Event::class);
+
+        return Inertia::render('events/Calendar');
+    })->name('workspace.event-calendar');
+    Route::get('workspace/events/create', function () {
+        Gate::authorize('create', Event::class);
+
+        return Inertia::render('events/Form', ['eventId' => null]);
+    })->name('workspace.events.create');
+    Route::get('workspace/events/{event}/edit', function (Event $event) {
+        Gate::authorize('update', $event);
+
+        return Inertia::render('events/Form', ['eventId' => $event->id]);
+    })->name('workspace.events.edit');
+    Route::get('workspace/events/{event}', function (Event $event) {
+        Gate::authorize('view', $event);
+
+        return Inertia::render('events/Show', ['eventId' => $event->id]);
+    })->name('workspace.events.show');
+    Route::get('management/events', [EventController::class, 'index'])->name('management.events.index');
+    Route::get('management/event-calendar', [EventController::class, 'calendar'])->name('management.event-calendar');
+    Route::post('management/event-conflicts', [EventController::class, 'conflicts'])->name('management.event-conflicts');
+    Route::post('management/events', [EventController::class, 'store'])->name('management.events.store');
+    Route::get('management/events/{event}', [EventController::class, 'show'])->name('management.events.show');
+    Route::put('management/events/{event}', [EventController::class, 'update'])->name('management.events.update');
+    Route::post('management/events/{event}/conflicts', [EventController::class, 'conflicts'])->name('management.events.conflicts');
+    Route::patch('management/events/{event}/status', [EventController::class, 'status'])->name('management.events.status');
+    Route::put('management/events/{event}/locations', [EventController::class, 'locations'])->name('management.events.locations');
+    Route::put('management/events/{event}/managers', [EventController::class, 'managers'])->name('management.events.managers');
+    Route::get('management/events/{event}/activity', [EventController::class, 'activity'])->name('management.events.activity');
+    Route::get('management/events/{event}/status-history', [EventController::class, 'statusHistory'])->name('management.events.status-history');
+    Route::get('management/events/{event}/schedules', [EventScheduleController::class, 'index'])->name('management.events.schedules.index');
+    Route::post('management/events/{event}/schedule-conflicts', [EventScheduleController::class, 'conflicts'])->name('management.events.schedule-conflicts');
+    Route::post('management/events/{event}/schedules', [EventScheduleController::class, 'store'])->name('management.events.schedules.store');
+    Route::put('management/events/{event}/schedules/{schedule}', [EventScheduleController::class, 'update'])->name('management.events.schedules.update');
+    Route::patch('management/events/{event}/schedules/{schedule}/cancel', [EventScheduleController::class, 'cancel'])->name('management.events.schedules.cancel');
+    Route::get('workspace/venues', function () {
+        Gate::authorize('viewAny', Venue::class);
+
+        return Inertia::render('venues/Index');
+    })->name('workspace.venues');
+    Route::get('management/venues', [VenueController::class, 'index'])->name('management.venues.index');
+    Route::post('management/venues', [VenueController::class, 'store'])->name('management.venues.store');
+    Route::get('management/venues/{venue}', [VenueController::class, 'show'])->name('management.venues.show');
+    Route::put('management/venues/{venue}', [VenueController::class, 'update'])->name('management.venues.update');
+    Route::patch('management/venues/{venue}/status', [VenueController::class, 'status'])->name('management.venues.status');
     Route::get('workspace/departments', function () {
         Gate::authorize('viewAny', Department::class);
 
@@ -59,6 +116,31 @@ Route::middleware(['auth'])->group(function () {
 
         return Inertia::render('customers/Index');
     })->name('workspace.customers');
+    Route::get('workspace/departments/{department}', function (Department $department) {
+        Gate::authorize('view', $department);
+
+        return Inertia::render('personnel/Show', ['kind' => 'departments', 'itemId' => $department->id]);
+    })->name('workspace.departments.show');
+    Route::get('workspace/positions/{position}', function (Position $position) {
+        Gate::authorize('view', $position);
+
+        return Inertia::render('personnel/Show', ['kind' => 'positions', 'itemId' => $position->id]);
+    })->name('workspace.positions.show');
+    Route::get('workspace/customers/create', function () {
+        Gate::authorize('create', Customer::class);
+
+        return Inertia::render('customers/Form', ['customerId' => null]);
+    })->name('workspace.customers.create');
+    Route::get('workspace/customers/{customer}/edit', function (Customer $customer) {
+        Gate::authorize('update', $customer);
+
+        return Inertia::render('customers/Form', ['customerId' => $customer->id]);
+    })->name('workspace.customers.edit');
+    Route::get('workspace/customers/{customer}', function (Customer $customer) {
+        Gate::authorize('view', $customer);
+
+        return Inertia::render('customers/Show', ['customerId' => $customer->id]);
+    })->name('workspace.customers.show');
     Route::get('management/departments', [DepartmentController::class, 'index'])->name('management.departments.index');
     Route::get('management/employees', [EmployeeController::class, 'index'])->name('management.employees.index');
     Route::post('management/employees', [EmployeeController::class, 'store'])->name('management.employees.store');

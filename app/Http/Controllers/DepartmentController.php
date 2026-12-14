@@ -34,7 +34,7 @@ class DepartmentController extends Controller
     {
         Gate::authorize('view', $department);
         if ($request->user()->hasPermissionScope('employees.view', 'ALL')) {
-            $department->load(['head:id,name', 'employees:id,department_id,name,code,status']);
+            $department->load('head:id,name')->loadCount('employees');
         } else {
             $department->makeHidden('head_employee_id');
         }

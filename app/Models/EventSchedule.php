@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class EventSchedule extends Model
 {
-    protected $fillable = ['event_id', 'event_location_id', 'name', 'starts_at', 'ends_at'];
+    protected $fillable = ['event_id', 'event_location_id', 'name', 'type', 'status', 'description', 'notes', 'starts_at', 'ends_at'];
 
     protected function casts(): array
     {

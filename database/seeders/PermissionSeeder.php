@@ -44,6 +44,19 @@ class PermissionSeeder extends Seeder
             'customers.update' => 'Cập nhật khách hàng',
             'customers.status' => 'Thay đổi trạng thái khách hàng',
             'customers.manage-contacts' => 'Quản lý liên hệ khách hàng',
+            'events.view' => 'Xem sự kiện',
+            'events.create' => 'Tạo sự kiện',
+            'events.update' => 'Cập nhật sự kiện',
+            'events.status' => 'Thay đổi trạng thái sự kiện',
+            'events.cancel' => 'Hủy sự kiện',
+            'events.manage-locations' => 'Quản lý địa điểm sự kiện',
+            'events.manage-schedules' => 'Quản lý lịch trình sự kiện',
+            'events.manage-managers' => 'Quản lý người phụ trách sự kiện',
+            'events.view-activity' => 'Xem hoạt động sự kiện',
+            'venues.view' => 'Xem địa điểm',
+            'venues.create' => 'Tạo địa điểm',
+            'venues.update' => 'Cập nhật địa điểm',
+            'venues.status' => 'Thay đổi trạng thái địa điểm',
         ];
 
         DB::transaction(function () use ($permissions): void {

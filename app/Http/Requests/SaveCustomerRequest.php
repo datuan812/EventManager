@@ -9,6 +9,39 @@ use Illuminate\Validation\Rule;
 
 class SaveCustomerRequest extends FormRequest
 {
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return [
+            'required' => 'Vui lòng nhập :attribute.',
+            'string' => ':Attribute phải là văn bản.',
+            'max' => ':Attribute không được vượt quá :max ký tự.',
+            'unique' => ':Attribute đã được sử dụng.',
+            'in' => ':Attribute không hợp lệ.',
+            'email' => ':Attribute không hợp lệ.',
+            'url' => ':Attribute phải là địa chỉ http hoặc https hợp lệ.',
+            'regex' => ':Attribute không đúng định dạng.',
+        ];
+    }
+
+    /** @return array<string, string> */
+    public function attributes(): array
+    {
+        return [
+            'code' => 'mã khách hàng',
+            'name' => 'tên khách hàng',
+            'type' => 'loại khách hàng',
+            'company_name' => 'tên doanh nghiệp',
+            'contact_name' => 'người đại diện',
+            'phone' => 'số điện thoại',
+            'email' => 'email',
+            'address' => 'địa chỉ',
+            'tax_number' => 'mã số thuế',
+            'website' => 'website',
+            'notes' => 'ghi chú',
+        ];
+    }
+
     /**
      * Determine if the user is authorized to make this request.
      */

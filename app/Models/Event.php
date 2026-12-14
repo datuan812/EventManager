@@ -12,7 +12,7 @@ class Event extends Model
 {
     use SoftDeletes;
 
-    protected $fillable = ['customer_id', 'name', 'status', 'starts_at', 'ends_at', 'description'];
+    protected $fillable = ['code', 'type', 'customer_id', 'customer_contact_id', 'created_by', 'name', 'status', 'starts_at', 'ends_at', 'description', 'notes'];
 
     protected function casts(): array
     {
@@ -22,6 +22,16 @@ class Event extends Model
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class, 'customer_id');
+    }
+
+    public function customerContact(): BelongsTo
+    {
+        return $this->belongsTo(CustomerContact::class, 'customer_contact_id');
+    }
+
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
     }
 
     public function locations(): HasMany

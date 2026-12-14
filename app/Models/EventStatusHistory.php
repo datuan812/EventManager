@@ -9,7 +9,7 @@ class EventStatusHistory extends Model
 {
     protected $table = 'event_status_history';
 
-    protected $fillable = ['event_id', 'user_id', 'status', 'notes'];
+    protected $fillable = ['event_id', 'user_id', 'previous_status', 'status', 'notes'];
 
     public const UPDATED_AT = null;
 

@@ -46,6 +46,10 @@ import {
     payConfiguration,
     payrollCalculations,
     payrollPeriods,
+    equipmentCatalog,
+    warehouses,
+    warehouseLocations,
+    equipmentAssets,
     myTimesheet,
     myEarnings,
     timesheets,
@@ -83,6 +87,21 @@ const mainNavItems = computed<NavItem[]>(() => {
     }
     if (page.props.auth.permissions?.['payroll-periods.view']?.includes('ALL')) {
         items.push({ title: 'Kỳ công', href: payrollPeriods(), icon: ClipboardList });
+    }
+    if (page.props.auth.permissions?.['equipment-categories.view']?.includes('ALL') || page.props.auth.permissions?.['equipment-types.view']?.includes('ALL')) {
+        items.push({ title: 'Quản lý thiết bị', href: equipmentCatalog(), icon: BriefcaseBusiness });
+    }
+    if (page.props.auth.permissions?.['equipment-assets.view']?.includes('ALL')) {
+        items.push({ title: 'Tài sản thiết bị', href: equipmentAssets(), icon: BriefcaseBusiness });
+    }
+    if (page.props.auth.permissions?.['equipment-qr.scan']?.includes('ALL')) {
+        items.push({ title: 'Quét QR thiết bị', href: '/workspace/equipment-assets/scan', icon: ClipboardList });
+    }
+    if (page.props.auth.permissions?.['warehouses.view']?.some((scope) => ['ALL', 'ASSIGNED', 'MANAGED'].includes(scope))) {
+        items.push({ title: 'Danh sách kho', href: warehouses(), icon: Building2 });
+    }
+    if (page.props.auth.permissions?.['warehouse-locations.view']?.some((scope) => ['ALL', 'ASSIGNED', 'MANAGED'].includes(scope))) {
+        items.push({ title: 'Vị trí lưu trữ', href: warehouseLocations(), icon: MapPin });
     }
     if (page.props.auth.permissions?.['timesheets.view-own']?.some((scope) => ['SELF', 'ALL'].includes(scope))) {
         items.push({ title: 'Bảng công của tôi', href: myTimesheet(), icon: ClipboardList });
@@ -251,6 +270,27 @@ const mainNavItems = computed<NavItem[]>(() => {
     }
     return items;
 });
+
+const sidebarGroups = computed(() => {
+    const groups = new Map<string, NavItem[]>();
+    const add = (label: string, item: NavItem) => {
+        if (!groups.has(label)) groups.set(label, []);
+        groups.get(label)?.push(item);
+    };
+
+    for (const item of mainNavItems.value) {
+        const href = typeof item.href === 'string' ? item.href : String((item.href as any)?.url ?? '');
+        let label = 'Hệ thống';
+        if (/\/workspace\/(employees|departments|positions)/.test(href)) label = 'Quản lý nhân sự';
+        else if (/\/workspace\/(customers|venues|events|event-calendar|assignments|tasks)/.test(href)) label = 'Quản lý sự kiện';
+        else if (/\/workspace\/(my-tasks|my-schedule|attendance|attendance-history|attendance-adjustments|attendance-management|work-types)/.test(href)) label = 'Công việc cá nhân';
+        else if (/\/workspace\/warehouse/.test(href)) label = 'Quản lý kho';
+        else if (/\/workspace\/(payroll|pay-configuration|timesheet|earnings|equipment)/.test(href)) label = 'Tài chính & thiết bị';
+        add(label, item);
+    }
+
+    return [...groups.entries()].map(([label, items]) => ({ label, items }));
+});
 </script>
 
 <template>
@@ -259,7 +299,8 @@ const mainNavItems = computed<NavItem[]>(() => {
         variant="sidebar"
         class="top-[60px] h-[calc(100svh-60px)]"
     >
-        <SidebarContent class="pt-5">
+        <SidebarContent class="pt-5 overflow-y-auto">
+            <div v-if="false">
             <NavMain
                 :items="
                     mainNavItems.filter((item) =>
@@ -344,9 +385,12 @@ const mainNavItems = computed<NavItem[]>(() => {
                     )
                 "
             />
+            </div>
+            <NavMain v-for="group in sidebarGroups" :key="group.label" :items="group.items" :label="group.label" />
         </SidebarContent>
         <SidebarFooter
-            ><SidebarTrigger class="hidden md:inline-flex"
+            class="flex min-h-12 items-center justify-center border-t border-sidebar-border p-2"
+            ><SidebarTrigger class="inline-flex size-9" aria-label="Thu gọn menu"
         /></SidebarFooter>
     </Sidebar>
     <slot />

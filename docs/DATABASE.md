@@ -136,3 +136,13 @@ Cần thống nhất danh mục status/type/condition, đơn vị và độ chí
 ### TASK 07.6 — Payroll Closing
 
 Các bảng bổ sung gồm `payroll_periods` (kỳ công và trạng thái), `payroll_period_records` (danh sách nhân viên, tham chiếu calculation và snapshot khóa), `payroll_adjustments` (điều chỉnh tham chiếu sau chốt) và `payroll_payments` (ghi nhận thanh toán thủ công). `payroll_periods` unique theo năm/tháng; record unique theo kỳ/nhân viên. Snapshot được lưu JSON khi chuyển `LOCKED`; không sửa migration payroll đã chạy và không xóa dữ liệu kỳ đã khóa.
+
+### TASK 08.1 — Equipment Catalog
+
+Migration `2026_12_15_070000_extend_equipment_catalog` mở rộng `equipment_categories` và `equipment_items` hiện có, đồng thời tạo `equipment_units`, `equipment_type_specifications`, `equipment_kits` và `equipment_kit_components`. `equipment_items` tiếp tục là chủng loại thiết bị và giữ quan hệ cũ với asset, stock, request, handover, inspection, incident và rental; TASK 08.1 không tạo tồn kho hoặc asset mới.
+### Warehouse Management (TASK 08.2)
+
+The executed migration `2026_12_15_080000_extend_warehouse_management` extends `warehouses` with contact/profile/status/audit actor fields and creates `warehouse_locations` and `warehouse_staff_assignments`. Locations use a same-warehouse parent hierarchy with a unique `(warehouse_id, code)` constraint. This task does not create or change stock balances, stock movements, assets, or stock documents.
+### Equipment Asset & QR (TASK 08.3)
+
+Migration `2026_12_15_090000_extend_equipment_assets_for_qr` reuses `equipment_assets`; no duplicate asset table is created. Asset records remain independent from stock transactions and physical warehouse location until later tasks.

@@ -369,7 +369,7 @@ onBeforeUnmount(() => {
             </div>
         </div>
         <Dialog v-model:open="open"
-            ><DialogContent class="max-h-[90vh] overflow-y-auto"
+            ><DialogContent class="max-h-[95dvh] overflow-y-auto sm:max-w-4xl"
                 ><DialogHeader
                     ><DialogTitle>Phân công nhân sự</DialogTitle></DialogHeader
                 ><AssignmentForm

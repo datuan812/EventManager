@@ -16,7 +16,12 @@ class EquipmentAsset extends Model
         return $this->hasMany(EquipmentAssetStatusHistory::class);
     }
 
-    protected $fillable = ['equipment_item_id', 'warehouse_id', 'serial_number', 'status', 'condition'];
+    protected $fillable = ['equipment_item_id', 'warehouse_id', 'serial_number', 'status', 'condition', 'asset_code', 'manufacturer_serial', 'display_name', 'ownership_type', 'condition_status', 'lifecycle_status', 'purchased_at', 'purchase_price', 'asset_value', 'warranty_starts_at', 'warranty_ends_at', 'source_name', 'notes', 'image_path', 'qr_identifier', 'created_by', 'updated_by'];
+
+    protected function casts(): array
+    {
+        return ['purchased_at' => 'date', 'warranty_starts_at' => 'date', 'warranty_ends_at' => 'date', 'purchase_price' => 'decimal:2', 'asset_value' => 'decimal:2'];
+    }
 
     public function item(): BelongsTo
     {

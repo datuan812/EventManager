@@ -3,6 +3,9 @@ import { Head, usePage } from '@inertiajs/vue3';
 import { onMounted, ref, watch } from 'vue';
 import { toast } from 'vue-sonner';
 import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { request } from '@/features/events/api';
 import { index, store, update, status } from '@/routes/management/work-types';
 type Item = {
@@ -51,6 +54,7 @@ async function load() {
     }
 }
 function edit(item?: Item) {
+    error.value = '';
     editing.value = item?.id ?? null;
     form.value = {
         code: item?.code ?? '',
@@ -106,120 +110,42 @@ watch(search, () => {
 onMounted(load);
 </script>
 <template>
-    <div class="mx-auto w-full max-w-5xl space-y-5 px-5 py-8 sm:px-8">
+    <div class="mx-auto w-full max-w-7xl px-5 py-8 sm:px-8 lg:px-10">
         <Head title="Loại công việc" />
-        <div class="flex flex-wrap items-center justify-between gap-3">
-            <h1 class="text-3xl font-bold">Loại công việc</h1>
-            <Button v-if="can('work-types.create')" @click="edit()"
-                >Tạo loại công việc</Button
-            >
+        <p class="text-xs font-semibold tracking-[0.16em] text-primary uppercase">Chấm công</p>
+        <div class="mt-3 flex flex-wrap items-center justify-between gap-4">
+            <div><h1 class="text-3xl font-bold tracking-tight">Loại công việc</h1><p class="mt-2 text-sm text-muted-foreground">Quản lý danh mục loại công việc trong công ty.</p></div>
+            <Button v-if="can('work-types.create')" @click="edit()">Thêm mới</Button>
         </div>
-        <input
-            v-model="search"
-            placeholder="Tìm tên hoặc mã"
-            class="w-full rounded-md border border-border bg-input p-2"
-        />
-        <p v-if="error" role="alert" class="text-destructive">{{ error }}</p>
-        <div v-if="loading" class="h-20 animate-pulse rounded-lg bg-muted" />
-        <p v-else-if="!items.length" class="text-muted-foreground">
-            Không có loại công việc.
-        </p>
-        <article
-            v-for="item in items"
-            :key="item.id"
-            class="space-y-2 rounded-xl border border-border bg-card p-5"
-        >
-            <h2 class="font-semibold">{{ item.name }} · {{ item.code }}</h2>
-            <p class="text-sm">
-                {{ item.description || '—' }} · Thứ tự {{ item.sort_order }} ·
-                {{
-                    item.requires_event
-                        ? 'Cần sự kiện'
-                        : 'Không bắt buộc sự kiện'
-                }}
-                ·
-                {{
-                    item.status === 'ACTIVE'
-                        ? 'Đang hoạt động'
-                        : 'Ngừng hoạt động'
-                }}
-            </p>
-            <div class="flex gap-4">
-                <button
-                    v-if="can('work-types.update')"
-                    class="text-primary"
-                    @click="edit(item)"
-                >
-                    Chỉnh sửa</button
-                ><button
-                    v-if="can('work-types.status')"
-                    class="text-primary"
-                    @click="change(item)"
-                >
-                    Đổi trạng thái
-                </button>
+        <div v-if="error && !open" role="alert" class="mt-4 rounded-xl border border-destructive/30 p-4 text-sm text-destructive">{{ error }} <button class="underline" @click="load">Thử lại</button></div>
+        <section class="mt-8 rounded-2xl border border-border bg-card">
+            <div class="border-b border-border p-5"><Input v-model="search" aria-label="Tìm kiếm loại công việc" placeholder="Tìm theo mã hoặc tên..." /></div>
+            <div v-if="loading" class="space-y-3 p-6" aria-label="Đang tải"><div v-for="n in 4" :key="n" class="h-12 animate-pulse rounded-xl bg-muted" /></div>
+            <div v-else-if="!items.length" class="p-12 text-center text-sm text-muted-foreground">Không tìm thấy dữ liệu phù hợp.</div>
+            <div v-else class="overflow-x-auto">
+                <table class="w-full min-w-[750px] text-left text-sm">
+                    <thead class="bg-muted text-muted-foreground"><tr><th class="p-4">Mã</th><th class="p-4">Tên</th><th class="p-4">Mô tả</th><th class="p-4">Thứ tự</th><th class="p-4">Sự kiện</th><th class="p-4">Trạng thái</th><th class="p-4">Thao tác</th></tr></thead>
+                    <tbody class="divide-y divide-border"><tr v-for="item in items" :key="item.id">
+                        <td class="p-4">{{ item.code }}</td><td class="p-4 font-semibold">{{ item.name }}</td><td class="p-4">{{ item.description || '—' }}</td><td class="p-4">{{ item.sort_order }}</td><td class="p-4">{{ item.requires_event ? 'Bắt buộc' : 'Không bắt buộc' }}</td><td class="p-4">{{ item.status === 'ACTIVE' ? 'Hoạt động' : 'Ngừng hoạt động' }}</td>
+                        <td class="space-x-3 whitespace-nowrap p-4"><button v-if="can('work-types.update')" class="text-primary hover:underline" @click="edit(item)">Sửa</button><button v-if="can('work-types.status')" class="text-primary hover:underline" :disabled="busy" @click="change(item)">{{ item.status === 'ACTIVE' ? 'Vô hiệu hóa' : 'Kích hoạt' }}</button></td>
+                    </tr></tbody>
+                </table>
             </div>
-        </article>
-        <div class="flex justify-between">
-            <button
-                :disabled="page <= 1"
-                @click="
-                    page--;
-                    load();
-                "
-            >
-                Trước</button
-            ><span>{{ page }} / {{ last }}</span
-            ><button
-                :disabled="page >= last"
-                @click="
-                    page++;
-                    load();
-                "
-            >
-                Sau
-            </button>
-        </div>
-        <form
-            v-if="open"
-            class="space-y-3 rounded-xl border border-border bg-card p-5"
-            @submit.prevent="save"
-        >
-            <h2 class="font-semibold">
-                {{ editing ? 'Chỉnh sửa' : 'Tạo loại công việc' }}
-            </h2>
-            <label class="block"
-                >Mã<input
-                    v-model="form.code"
-                    required
-                    maxlength="40"
-                    class="block w-full rounded-md border border-border bg-input p-2" /></label
-            ><label class="block"
-                >Tên<input
-                    v-model="form.name"
-                    required
-                    maxlength="255"
-                    class="block w-full rounded-md border border-border bg-input p-2" /></label
-            ><label class="block"
-                >Mô tả<textarea
-                    v-model="form.description"
-                    class="block w-full rounded-md border border-border bg-input p-2"
-                /></label
-            ><label class="block"
-                >Thứ tự<input
-                    v-model.number="form.sort_order"
-                    type="number"
-                    min="0"
-                    required
-                    class="block w-full rounded-md border border-border bg-input p-2" /></label
-            ><label
-                ><input v-model="form.requires_event" type="checkbox" /> Cần
-                liên kết sự kiện</label
-            >
-            <div class="flex gap-3">
-                <Button :disabled="busy">Lưu</Button
-                ><button type="button" @click="open = false">Hủy</button>
-            </div>
-        </form>
+            <div v-if="!loading" class="flex justify-end gap-3 border-t border-border p-4 text-sm text-muted-foreground"><button :disabled="page <= 1" @click="page--; load()">Trước</button><span>{{ page }} / {{ last }}</span><button :disabled="page >= last" @click="page++; load()">Sau</button></div>
+        </section>
+        <Dialog :open="open" @update:open="!busy && (open = $event)">
+            <DialogContent class="max-h-[90dvh] overflow-y-auto">
+                <DialogHeader><DialogTitle>{{ editing ? 'Chỉnh sửa loại công việc' : 'Thêm loại công việc' }}</DialogTitle><DialogDescription>Nhập thông tin để quản lý danh mục loại công việc.</DialogDescription></DialogHeader>
+                <form class="space-y-4" @submit.prevent="save">
+                    <div class="grid gap-2"><Label for="work-type-code">Mã</Label><Input id="work-type-code" v-model="form.code" required maxlength="40" /></div>
+                    <div class="grid gap-2"><Label for="work-type-name">Tên</Label><Input id="work-type-name" v-model="form.name" required maxlength="255" /></div>
+                    <div class="grid gap-2"><Label for="work-type-description">Mô tả</Label><textarea id="work-type-description" v-model="form.description" class="min-h-24 rounded-lg border border-[var(--border-strong)] bg-[var(--input)] p-3 text-sm" /></div>
+                    <div class="grid gap-2"><Label for="work-type-order">Thứ tự</Label><Input id="work-type-order" v-model.number="form.sort_order" type="number" min="0" required /></div>
+                    <label class="flex items-center gap-2 text-sm"><input v-model="form.requires_event" type="checkbox" /> Cần liên kết sự kiện</label>
+                    <p v-if="error" role="alert" class="text-sm text-destructive">{{ error }}</p>
+                    <DialogFooter><Button type="button" variant="outline" :disabled="busy" @click="open = false">Hủy</Button><Button :disabled="busy">{{ busy ? 'Đang lưu…' : 'Lưu' }}</Button></DialogFooter>
+                </form>
+            </DialogContent>
+        </Dialog>
     </div>
 </template>

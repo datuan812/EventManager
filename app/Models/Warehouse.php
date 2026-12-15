@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
@@ -10,7 +11,32 @@ class Warehouse extends Model
 {
     use SoftDeletes;
 
-    protected $fillable = ['code', 'name', 'address'];
+    protected $fillable = ['code', 'name', 'address', 'contact_name', 'contact_phone', 'contact_email', 'description', 'notes', 'status', 'created_by', 'updated_by'];
+
+    public function locations(): HasMany
+    {
+        return $this->hasMany(WarehouseLocation::class);
+    }
+
+    public function staffAssignments(): HasMany
+    {
+        return $this->hasMany(WarehouseStaffAssignment::class);
+    }
+
+    public function responsibleStaff(): HasMany
+    {
+        return $this->hasMany(WarehouseStaffAssignment::class)->where('status', 'ACTIVE')->where('responsibility', 'MANAGER');
+    }
+
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function updater(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'updated_by');
+    }
 
     public function assets(): HasMany
     {

@@ -6,6 +6,8 @@ use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DepartmentController;
 use App\Http\Controllers\EmployeeController;
+use App\Http\Controllers\EquipmentAssetController;
+use App\Http\Controllers\EquipmentCatalogController;
 use App\Http\Controllers\EventAssignmentController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\EventScheduleController;
@@ -20,13 +22,16 @@ use App\Http\Controllers\Teams\TeamInvitationController;
 use App\Http\Controllers\TimesheetController;
 use App\Http\Controllers\UserManagementController;
 use App\Http\Controllers\VenueController;
+use App\Http\Controllers\WarehouseController;
 use App\Models\Customer;
 use App\Models\Department;
 use App\Models\Employee;
+use App\Models\EquipmentAsset;
 use App\Models\Event;
 use App\Models\Position;
 use App\Models\User;
 use App\Models\Venue;
+use App\Models\Warehouse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
@@ -82,6 +87,41 @@ Route::middleware(['auth'])->group(function () {
 
         return Inertia::render('payroll/Periods');
     })->name('workspace.payroll-periods');
+    Route::get('workspace/equipment-catalog', function (Request $request) {
+        abort_unless($request->user()->hasPermissionScope('equipment-types.view', 'ALL') || $request->user()->hasPermissionScope('equipment-categories.view', 'ALL'), 403);
+
+        return Inertia::render('equipment/Catalog');
+    })->name('workspace.equipment-catalog');
+    Route::get('workspace/warehouses', function (Request $request) {
+        abort_unless($request->user()->hasPermissionScope('warehouses.view', 'ALL') || $request->user()->hasPermissionScope('warehouses.view', 'ASSIGNED') || $request->user()->hasPermissionScope('warehouses.view', 'MANAGED'), 403);
+
+        return Inertia::render('warehouse/Index');
+    })->name('workspace.warehouses');
+    Route::get('workspace/warehouses/{warehouse}', function (Request $request, Warehouse $warehouse) {
+        abort_unless($request->user()->hasPermissionScope('warehouses.view-detail', 'ALL') || $request->user()->hasPermissionScope('warehouses.view-detail', 'ASSIGNED') || $request->user()->hasPermissionScope('warehouses.view-detail', 'MANAGED'), 403);
+
+        return Inertia::render('warehouse/Profile', ['warehouseId' => $warehouse->id]);
+    })->name('workspace.warehouses.show');
+    Route::get('workspace/warehouse-locations', function (Request $request) {
+        abort_unless($request->user()->hasPermissionScope('warehouse-locations.view', 'ALL') || $request->user()->hasPermissionScope('warehouse-locations.view', 'ASSIGNED') || $request->user()->hasPermissionScope('warehouse-locations.view', 'MANAGED'), 403);
+
+        return Inertia::render('warehouse/Locations');
+    })->name('workspace.warehouse-locations');
+    Route::get('workspace/equipment-assets', function (Request $request) {
+        abort_unless($request->user()->hasPermissionScope('equipment-assets.view', 'ALL'), 403);
+
+        return Inertia::render('equipment/Assets');
+    })->name('workspace.equipment-assets');
+    Route::get('workspace/equipment-assets/scan', function (Request $request) {
+        abort_unless($request->user()->hasPermissionScope('equipment-qr.scan', 'ALL'), 403);
+
+        return Inertia::render('equipment/AssetScan');
+    })->name('workspace.equipment-assets.scan');
+    Route::get('workspace/equipment-assets/{asset}', function (Request $request, EquipmentAsset $asset) {
+        abort_unless($request->user()->hasPermissionScope('equipment-assets.view-detail', 'ALL'), 403);
+
+        return Inertia::render('equipment/AssetProfile', ['assetId' => $asset->id]);
+    })->whereNumber('asset')->name('workspace.equipment-assets.show');
     Route::get('workspace/my-timesheet', function (Request $request) {
         abort_unless($request->user()->hasPermissionScope('timesheets.view-own', 'SELF') || $request->user()->hasPermissionScope('timesheets.view-own', 'ALL'), 403);
 
@@ -115,6 +155,51 @@ Route::middleware(['auth'])->group(function () {
     Route::get('management/payroll/periods/{period}/export', [PayrollPeriodController::class, 'export'])->name('management.payroll.periods.export');
     Route::get('management/payroll/periods/{period}/payments', [PayrollPeriodController::class, 'payments'])->name('management.payroll.periods.payments');
     Route::post('management/payroll/periods/{period}/payments', [PayrollPeriodController::class, 'recordPayment'])->name('management.payroll.periods.payments.store');
+    Route::get('management/equipment/categories', [EquipmentCatalogController::class, 'categories'])->name('management.equipment.categories.index');
+    Route::post('management/equipment/categories', [EquipmentCatalogController::class, 'storeCategory'])->name('management.equipment.categories.store');
+    Route::put('management/equipment/categories/{category}', [EquipmentCatalogController::class, 'updateCategory'])->name('management.equipment.categories.update');
+    Route::patch('management/equipment/categories/{category}/status', [EquipmentCatalogController::class, 'categoryStatus'])->name('management.equipment.categories.status');
+    Route::get('management/equipment/units', [EquipmentCatalogController::class, 'units'])->name('management.equipment.units.index');
+    Route::post('management/equipment/units', [EquipmentCatalogController::class, 'storeUnit'])->name('management.equipment.units.store');
+    Route::put('management/equipment/units/{unit}', [EquipmentCatalogController::class, 'updateUnit'])->name('management.equipment.units.update');
+    Route::patch('management/equipment/units/{unit}/status', [EquipmentCatalogController::class, 'unitStatus'])->name('management.equipment.units.status');
+    Route::get('management/equipment/types', [EquipmentCatalogController::class, 'types'])->name('management.equipment.types.index');
+    Route::post('management/equipment/types', [EquipmentCatalogController::class, 'storeType'])->name('management.equipment.types.store');
+    Route::get('management/equipment/types/{type}', [EquipmentCatalogController::class, 'showType'])->name('management.equipment.types.show');
+    Route::put('management/equipment/types/{type}', [EquipmentCatalogController::class, 'updateType'])->name('management.equipment.types.update');
+    Route::patch('management/equipment/types/{type}/status', [EquipmentCatalogController::class, 'typeStatus'])->name('management.equipment.types.status');
+    Route::post('management/equipment/types/{type}/image', [EquipmentCatalogController::class, 'typeImage'])->name('management.equipment.types.image');
+    Route::delete('management/equipment/types/{type}/image', [EquipmentCatalogController::class, 'deleteTypeImage'])->name('management.equipment.types.image.delete');
+    Route::get('management/equipment/kits', [EquipmentCatalogController::class, 'kits'])->name('management.equipment.kits.index');
+    Route::post('management/equipment/kits', [EquipmentCatalogController::class, 'storeKit'])->name('management.equipment.kits.store');
+    Route::get('management/equipment/kits/{kit}', [EquipmentCatalogController::class, 'showKit'])->name('management.equipment.kits.show');
+    Route::put('management/equipment/kits/{kit}', [EquipmentCatalogController::class, 'updateKit'])->name('management.equipment.kits.update');
+    Route::patch('management/equipment/kits/{kit}/status', [EquipmentCatalogController::class, 'kitStatus'])->name('management.equipment.kits.status');
+    Route::get('management/warehouses', [WarehouseController::class, 'index'])->name('management.warehouses.index');
+    Route::get('management/warehouses/stats', [WarehouseController::class, 'stats'])->name('management.warehouses.stats');
+    Route::post('management/warehouses', [WarehouseController::class, 'store'])->name('management.warehouses.store');
+    Route::get('management/warehouses/{warehouse}', [WarehouseController::class, 'show'])->name('management.warehouses.show');
+    Route::get('management/warehouses/{warehouse}/activity', [WarehouseController::class, 'activity'])->name('management.warehouses.activity');
+    Route::put('management/warehouses/{warehouse}', [WarehouseController::class, 'update'])->name('management.warehouses.update');
+    Route::patch('management/warehouses/{warehouse}/status', [WarehouseController::class, 'status'])->name('management.warehouses.status');
+    Route::get('management/warehouses/{warehouse}/locations', [WarehouseController::class, 'locations'])->name('management.warehouses.locations.index');
+    Route::post('management/warehouses/{warehouse}/locations', [WarehouseController::class, 'storeLocation'])->name('management.warehouses.locations.store');
+    Route::get('management/warehouses/{warehouse}/staff', [WarehouseController::class, 'staff'])->name('management.warehouses.staff.index');
+    Route::post('management/warehouses/{warehouse}/staff', [WarehouseController::class, 'assignStaff'])->name('management.warehouses.staff.store');
+    Route::put('management/warehouse-locations/{location}', [WarehouseController::class, 'updateLocation'])->name('management.warehouse-locations.update');
+    Route::patch('management/warehouse-locations/{location}/status', [WarehouseController::class, 'locationStatus'])->name('management.warehouse-locations.status');
+    Route::patch('management/warehouse-staff/{assignment}/end', [WarehouseController::class, 'endStaff'])->name('management.warehouse-staff.end');
+    Route::put('management/warehouse-staff/{assignment}', [WarehouseController::class, 'updateStaff'])->name('management.warehouse-staff.update');
+    Route::get('management/equipment-assets', [EquipmentAssetController::class, 'index'])->name('management.equipment-assets.index');
+    Route::post('management/equipment-assets', [EquipmentAssetController::class, 'store'])->name('management.equipment-assets.store');
+    Route::post('management/equipment-assets/bulk', [EquipmentAssetController::class, 'bulkStore'])->name('management.equipment-assets.bulk');
+    Route::get('management/equipment-assets/{asset}', [EquipmentAssetController::class, 'show'])->whereNumber('asset')->name('management.equipment-assets.show');
+    Route::put('management/equipment-assets/{asset}', [EquipmentAssetController::class, 'update'])->whereNumber('asset')->name('management.equipment-assets.update');
+    Route::get('management/equipment-assets/{asset}/qr', [EquipmentAssetController::class, 'qr'])->whereNumber('asset')->name('management.equipment-assets.qr');
+    Route::post('management/equipment-assets/{asset}/image', [EquipmentAssetController::class, 'image'])->whereNumber('asset')->name('management.equipment-assets.image');
+    Route::delete('management/equipment-assets/{asset}/image', [EquipmentAssetController::class, 'deleteImage'])->whereNumber('asset')->name('management.equipment-assets.image.delete');
+    Route::post('management/equipment-assets/scan', [EquipmentAssetController::class, 'scan'])->name('management.equipment-assets.scan');
+    Route::get('management/equipment-types/{type}/qr', [EquipmentAssetController::class, 'typeQr'])->name('management.equipment-types.qr');
     Route::get('management/payroll/payslip', [PayrollPeriodController::class, 'ownPayslip'])->name('management.payroll.payslip.own');
     Route::get('management/payroll/periods/{period}/adjustments', [PayrollAdjustmentController::class, 'index'])->name('management.payroll.adjustments.index');
     Route::post('management/payroll/periods/{period}/adjustments', [PayrollAdjustmentController::class, 'store'])->name('management.payroll.adjustments.store');

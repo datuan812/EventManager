@@ -156,3 +156,24 @@ FINALIZE TASK 07.5 đã bổ sung tab bảng công/thu nhập có kiểm soát q
 TASK RBAC — trạng thái REVIEW. Đã chuẩn hóa metadata Permission và supported scopes qua `App\\Support\\PermissionRegistry`; API permission trả metadata backend làm nguồn cho giao diện. Màn hình Vai trò & quyền hỗ trợ tìm kiếm không dấu, lọc module, chỉ hiển thị scope hợp lệ, cảnh báo quyền nhạy cảm/scope cũ, đếm quyền, khôi phục thay đổi và cảnh báo đóng khi chưa lưu. Backend kiểm tra scope theo Registry, thẩm quyền người thao tác, khóa Role trong transaction và kiểm soát `role_updated_at` để chống ghi đè đồng thời; Audit ghi grants trước/sau. Không thay đổi schema hoặc quyền ADMIN hiện có.
 
 TASK 07.6 — trạng thái REVIEW. Đã bổ sung quản lý kỳ công theo tháng với `OPEN/REVIEWING/APPROVED/LOCKED`, đối soát dữ liệu attendance/payroll, tính tiền toàn kỳ qua PayrollCalculationService, xác nhận, khóa và snapshot bất biến. Bổ sung điều chỉnh sau chốt tham chiếu, thanh toán thủ công nhiều lần và xuất `.xlsx` giới hạn quyền. Các nghiệp vụ chốt đều kiểm tra lại ở Backend/Transaction; không triển khai chuyển khoản, thuế, bảo hiểm hoặc thanh toán tự động. Kỳ có khoản OT/Bonus/phụ cấp chưa xác định vẫn bị chặn khóa.
+
+TASK 08.1 — trạng thái REVIEW. Đã tái sử dụng `equipment_categories` và `equipment_items` của TASK 01, mở rộng catalog bằng migration `2026_12_15_070000_extend_equipment_catalog`; bổ sung Unit of Measure, Technical Specifications và Virtual Kit. Backend có CRUD danh mục cây, đơn vị, Equipment Type, specs, ảnh nhận diện và Kit components, sinh mã CAT/UOM/EQ/KIT an toàn, validation SERIAL/QUANTITY và Audit before/after. Permission catalog đăng ký qua PermissionRegistry với Scope ALL vì là dữ liệu dùng chung. Chưa triển khai kho, asset serial, tồn kho, đặt trước, bàn giao, kiểm kê, bảo trì hoặc thuê; các phần này thuộc TASK 08.2 trở đi.
+## TASK 08.2 – Warehouse Management (REVIEW)
+
+- Migration: `2026_12_15_080000_extend_warehouse_management`.
+- Added warehouse profile fields, hierarchical locations, and warehouse staff assignments.
+- Added `WarehouseController`, warehouse/location/staff routes, Vue list and location pages, RBAC permissions and data scopes.
+- No stock, asset, movement, or sample operational data is created.
+- Technical checks passed: migration, PermissionSeeder, Pint, TypeScript check, Vite build, route list.
+- Finalized UI actions: warehouse edit/status, location edit/parent/purpose/order/status, staff assignment and end-assignment, and warehouse activity tab.
+- Next task: TASK 08.3 – Equipment Asset & QR Management.
+## TASK 08.3 – Equipment Asset & QR Management (REVIEW)
+
+- Added migration `2026_12_15_090000_extend_equipment_assets_for_qr` on existing `equipment_assets`.
+- Added asset registration, bulk registration, profile update, image upload/delete, QR identifier/payload and authenticated QR lookup APIs.
+- Added Equipment Asset list and QR lookup pages, sidebar permissions, PermissionRegistry and idempotent PermissionSeeder entries.
+- No stock balance, stock movement, warehouse placement, or sample asset data is created.
+- Finalized Asset Profile tabs, QR image/print/download, camera scanner reuse, authenticated asset/type QR lookup, and backend value-field protection.
+- Equipment Type/Warehouse physical-location integration remains intentionally deferred because stock/location transactions are TASK 08.4+ scope.
+- Next task: TASK 08.4 – Inventory Management.
+Tiêu chuẩn giao diện cho các TASK tiếp theo được ghi tại `docs/UI_UX_GUIDELINES.md`; việc áp dụng toàn hệ thống đang IN_PROGRESS.

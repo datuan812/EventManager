@@ -130,6 +130,21 @@ class PermissionSeeder extends Seeder
             'earnings.view-detail' => 'Xem chi tiết thu nhập',
             'earnings.view-history' => 'Xem lịch sử thu nhập',
             'event-labor-costs.view' => 'Xem chi phí nhân sự sự kiện',
+            'payroll-periods.view' => 'Xem kỳ công',
+            'payroll-periods.create' => 'Tạo kỳ công',
+            'payroll-periods.update' => 'Cập nhật kỳ công',
+            'payroll-periods.reconcile' => 'Đối soát kỳ công',
+            'payroll-periods.calculate' => 'Tính tiền toàn kỳ',
+            'payroll-periods.approve' => 'Xác nhận kỳ công',
+            'payroll-periods.lock' => 'Chốt và khóa kỳ công',
+            'payroll-periods.export' => 'Xuất báo cáo kỳ công',
+            'payroll-periods.view-activity' => 'Xem lịch sử kỳ công',
+            'payroll-records.view' => 'Xem bảng tiền công',
+            'payroll-records.view-own' => 'Xem phiếu tiền công của tôi',
+            'payroll-adjustments.create' => 'Yêu cầu điều chỉnh sau chốt',
+            'payroll-adjustments.approve' => 'Phê duyệt điều chỉnh sau chốt',
+            'payroll-payments.view' => 'Xem trạng thái thanh toán',
+            'payroll-payments.record' => 'Ghi nhận thanh toán',
         ];
 
         DB::transaction(function () use ($permissions): void {

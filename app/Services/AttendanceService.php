@@ -9,6 +9,7 @@ use App\Models\AttendanceSetting;
 use App\Models\AuditLog;
 use App\Models\Employee;
 use App\Models\Event;
+use App\Models\PayrollPeriod;
 use App\Models\User;
 use App\Models\WorkType;
 use Illuminate\Support\Facades\DB;
@@ -69,6 +70,9 @@ class AttendanceService
             $record = AttendanceRecord::where('employee_id', $employee->id)->whereNull('ends_at')->lockForUpdate()->first();
             if (! $record) {
                 throw ValidationException::withMessages(['attendance' => 'Không có khoảng làm việc đang mở; bạn có thể gửi khai báo bổ sung.']);
+            }
+            if (PayrollPeriod::where('status', 'LOCKED')->where('starts_at', '<', now())->where('ends_at', '>', $record->starts_at)->exists()) {
+                throw ValidationException::withMessages(['attendance' => 'Khoảng làm việc thuộc kỳ công đã khóa.']);
             }
             $time = now()->utc();
             if (AttendanceRecord::where('employee_id', $employee->id)->whereKeyNot($record->id)->where('starts_at', '<', $time)->where(fn ($q) => $q->whereNull('ends_at')->orWhere('ends_at', '>', $record->starts_at))->exists()) {

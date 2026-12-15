@@ -17,6 +17,11 @@ type Role = {
     code: string;
     name: string;
     permissions: Permission[];
+    users_count?: number;
+    permissions_count?: number;
+    updated_at?: string;
+    invalid_permission_scopes?: { permission: string; scope: string }[];
+    module_count?: number;
 };
 const roles = ref<Role[]>([]);
 const scopeNames: Record<string, string> = {
@@ -225,8 +230,9 @@ onBeforeUnmount(() => controller.abort());
                         <h2 class="font-semibold">{{ role.name }}</h2>
                         <p class="mt-1 text-xs text-muted-foreground">
                             {{ role.code }} ·
-                            {{ role.permissions.length }} quyền được cấp
+                            {{ role.permissions_count ?? role.permissions.length }} quyền được cấp · {{ role.module_count ?? 0 }} nhóm · {{ role.users_count ?? 0 }} tài khoản
                         </p>
+                        <p v-if="role.invalid_permission_scopes?.length" class="mt-2 text-xs text-amber-600">⚠ Có {{ role.invalid_permission_scopes.length }} scope cũ không còn hợp lệ; không được dùng để cấp quyền mới.</p>
                         <div class="mt-2 flex flex-wrap gap-3 text-sm">
                             <button
                                 v-if="can('roles.update')"

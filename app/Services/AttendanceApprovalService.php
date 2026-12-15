@@ -7,6 +7,7 @@ use App\Models\AttendanceApprovalHistory;
 use App\Models\AttendanceRecord;
 use App\Models\AuditLog;
 use App\Models\Employee;
+use App\Models\PayrollPeriod;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -17,6 +18,7 @@ class AttendanceApprovalService
     {
         return DB::transaction(function () use ($actor, $record, $action, $reason): AttendanceRecord {
             $record = AttendanceRecord::whereKey($record->id)->lockForUpdate()->firstOrFail();
+            $this->assertNotLocked($record->starts_at, $record->ends_at);
             $this->assertManager($actor, $record->employee_id, $record->event_id);
             $this->assertNotSelf($actor, $record->employee_id);
             if ($record->status !== 'PENDING_MANAGER') {
@@ -44,6 +46,7 @@ class AttendanceApprovalService
     {
         return DB::transaction(function () use ($actor, $record, $action, $reason): AttendanceRecord {
             $record = AttendanceRecord::whereKey($record->id)->lockForUpdate()->firstOrFail();
+            $this->assertNotLocked($record->starts_at, $record->ends_at);
             abort_unless($actor->hasPermissionScope('attendance.approve', 'ALL') || $actor->hasPermissionScope('attendance.approve', 'MANAGED'), 403);
             $this->assertNotSelf($actor, $record->employee_id);
             if ($record->status !== 'PENDING_HR' || ! $record->manager_confirmed_by) {
@@ -75,6 +78,7 @@ class AttendanceApprovalService
     {
         return DB::transaction(function () use ($actor, $adjustment, $step, $action, $reason): AttendanceAdjustment {
             $adjustment = AttendanceAdjustment::whereKey($adjustment->id)->lockForUpdate()->firstOrFail();
+            $this->assertNotLocked($adjustment->starts_at, $adjustment->ends_at);
             $this->assertManager($actor, $adjustment->employee_id, $adjustment->event_id);
             $this->assertNotSelf($actor, $adjustment->employee_id);
             $this->requireReason($action, $reason);
@@ -144,6 +148,13 @@ class AttendanceApprovalService
     {
         if (AttendanceRecord::where('employee_id', $record->employee_id)->whereKeyNot($record->id)->where('status', 'APPROVED')->where('starts_at', '<', $record->ends_at)->where(fn ($q) => $q->whereNull('ends_at')->orWhere('ends_at', '>', $record->starts_at))->exists()) {
             throw ValidationException::withMessages(['time' => 'Khoảng thời gian trùng bản ghi đã được công nhận.']);
+        }
+    }
+
+    private function assertNotLocked(?\DateTimeInterface $startsAt, ?\DateTimeInterface $endsAt): void
+    {
+        if ($startsAt && $endsAt && PayrollPeriod::where('status', 'LOCKED')->where('starts_at', '<', $endsAt)->where('ends_at', '>', $startsAt)->exists()) {
+            throw ValidationException::withMessages(['period' => 'Dữ liệu thuộc kỳ công đã khóa và không thể sửa trực tiếp.']);
         }
     }
 

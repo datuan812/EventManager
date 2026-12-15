@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -22,12 +22,18 @@ type Permission = {
     code: string;
     name: string;
     pivot?: { scope: string };
+    description?: string;
+    module?: string;
+    supported_scopes?: string[];
+    scope_descriptions?: Record<string, string>;
+    risk_level?: string;
 };
 type Role = {
     id: number;
     code: string;
     name: string;
     permissions: Permission[];
+    updated_at?: string;
 };
 type Grant = { id: number; scope: string };
 const props = defineProps<{
@@ -40,9 +46,9 @@ const emit = defineEmits<{ 'update:open': [value: boolean]; saved: [] }>();
 const name = ref('');
 const code = ref('');
 const grants = ref<Grant[]>([]);
+const initialGrants = ref<Grant[]>([]);
 const error = ref('');
 const saving = ref(false);
-const scopes = ['NONE', 'SELF', 'ASSIGNED', 'MANAGED', 'ALL'];
 const scopeNames: Record<string, string> = {
     NONE: 'Không gắn đối tượng',
     SELF: 'Cá nhân',
@@ -61,9 +67,21 @@ watch(
                 id: permission.id,
                 scope: permission.pivot?.scope ?? 'NONE',
             })) ?? [];
+        initialGrants.value = grants.value.map((grant) => ({ ...grant }));
         error.value = '';
     },
 );
+const query = ref('');
+const selectedModule = ref('');
+const modules = computed(() => [...new Set(props.permissions.map((permission) => permission.module || 'Khác'))].sort());
+const visiblePermissions = computed(() => props.permissions.filter((permission) => {
+    const haystack = `${permission.name} ${permission.code} ${permission.description || ''} ${permission.module || ''}`.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const needle = query.value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    return (!needle || haystack.includes(needle)) && (!selectedModule.value || permission.module === selectedModule.value);
+}));
+const changed = computed(() => JSON.stringify([...grants.value].sort((a, b) => `${a.id}:${a.scope}`.localeCompare(`${b.id}:${b.scope}`))) !== JSON.stringify([...initialGrants.value].sort((a, b) => `${a.id}:${a.scope}`.localeCompare(`${b.id}:${b.scope}`))));
+const selectedCount = computed(() => new Set(grants.value.map((grant) => grant.id)).size);
+const invalidGrants = computed(() => grants.value.filter((grant) => { const permission = props.permissions.find((item) => item.id === grant.id); return permission && !permission.supported_scopes?.includes(grant.scope); }));
 function checked(id: number, scope: string) {
     return grants.value.some(
         (grant) => grant.id === id && grant.scope === scope,
@@ -75,6 +93,9 @@ function toggle(id: number, scope: string, enabled: boolean) {
     );
     if (enabled) grants.value.push({ id, scope });
 }
+function reset() { grants.value = initialGrants.value.map((grant) => ({ ...grant })); }
+function removeGrant(grant: Grant) { grants.value = grants.value.filter((item) => item.id !== grant.id || item.scope !== grant.scope); }
+function close() { if (changed.value && !window.confirm('Bạn có thay đổi chưa lưu. Đóng màn hình?')) return; emit('update:open', false); }
 async function submit() {
     saving.value = true;
     error.value = '';
@@ -95,7 +116,7 @@ async function submit() {
                 ? { code: code.value, name: name.value }
                 : props.mode === 'edit'
                   ? { name: name.value }
-                  : { permissions: grants.value };
+                  : { permissions: grants.value, role_updated_at: props.role?.updated_at };
         const response = await fetch(url, {
             method: props.mode === 'create' ? 'POST' : 'PUT',
             headers: {
@@ -111,6 +132,7 @@ async function submit() {
             const body = (await response.json()) as { message?: string };
             throw new Error(body.message ?? 'Không thể lưu thay đổi.');
         }
+        initialGrants.value = grants.value.map((grant) => ({ ...grant }));
         emit('update:open', false);
         emit('saved');
     } catch (reason) {
@@ -125,8 +147,8 @@ async function submit() {
 </script>
 
 <template>
-    <Dialog :open="open" @update:open="!saving && emit('update:open', $event)">
-        <DialogContent class="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+    <Dialog :open="open" @update:open="!saving && ($event ? emit('update:open', true) : close())">
+        <DialogContent class="max-h-[90vh] overflow-y-auto sm:max-w-5xl">
             <DialogHeader
                 ><DialogTitle>{{
                     mode === 'create'
@@ -161,21 +183,21 @@ async function submit() {
                     </div>
                 </template>
                 <div v-else class="space-y-4">
-                    <p class="text-sm text-muted-foreground">
-                        Chọn quyền và phạm vi được cấp. Các phạm vi được tổng
-                        hợp, không theo thứ bậc.
-                    </p>
+                    <div class="grid gap-3 sm:grid-cols-[1fr_220px]"><input v-model="query" aria-label="Tìm kiếm quyền" placeholder="Tìm tên, mã hoặc mô tả (có hỗ trợ không dấu)…" class="h-10 rounded-xl border border-border bg-input px-3 text-sm" /><select v-model="selectedModule" aria-label="Lọc module" class="h-10 rounded-xl border border-border bg-input px-3 text-sm"><option value="">Tất cả module</option><option v-for="module in modules" :key="module" :value="module">{{ module }}</option></select></div>
+                    <div class="flex flex-wrap gap-3 rounded-xl border border-border bg-muted/30 p-3 text-sm"><span>Đã cấp: <strong>{{ selectedCount }}</strong>/{{ permissions.length }} permission</span><span v-if="changed" class="text-amber-600">Có thay đổi chưa lưu</span><span class="text-muted-foreground">Permission xác định chức năng; Scope xác định phạm vi dữ liệu.</span></div>
+                    <div v-if="invalidGrants.length" class="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm"><p class="font-semibold text-amber-700">Scope cũ không còn hợp lệ</p><p class="mt-1 text-xs text-muted-foreground">Không được cấp mới. Bạn có thể chủ động loại bỏ trước khi lưu.</p><div v-for="grant in invalidGrants" :key="`${grant.id}-${grant.scope}`" class="mt-2 flex items-center justify-between gap-2"><span>{{ permissions.find((permission) => permission.id === grant.id)?.name }} · {{ grant.scope }}</span><button type="button" class="text-primary underline" @click="removeGrant(grant)">Loại bỏ</button></div></div>
                     <fieldset
-                        v-for="permission in permissions"
+                        v-for="permission in visiblePermissions"
                         :key="permission.id"
                         class="rounded-xl border border-border p-3"
                     >
-                        <legend class="px-1 text-sm font-semibold">
-                            {{ permission.name }}
+                        <legend class="flex flex-wrap gap-2 px-1 text-sm font-semibold">
+                            {{ permission.name }} <code class="font-normal text-muted-foreground">{{ permission.code }}</code><span v-if="permission.risk_level === 'HIGH'" class="text-amber-600">⚠ Nhạy cảm</span>
                         </legend>
+                        <p class="mb-2 text-xs text-muted-foreground">{{ permission.description }}</p>
                         <div class="flex flex-wrap gap-3">
                             <label
-                                v-for="scope in scopes"
+                                v-for="scope in permission.supported_scopes || []"
                                 :key="scope"
                                 class="flex items-center gap-1.5 text-xs text-muted-foreground"
                                 ><input
@@ -190,6 +212,7 @@ async function submit() {
                                                 .checked,
                                         )
                                     "
+                                :title="permission.scope_descriptions?.[scope]"
                                 />{{ scopeNames[scope] }}</label
                             >
                         </div>
@@ -198,10 +221,7 @@ async function submit() {
                 <p v-if="error" role="alert" class="text-sm text-destructive">
                     {{ error }}
                 </p>
-                <DialogFooter
-                    ><Button type="submit" :disabled="saving">{{
-                        saving ? 'Đang lưu…' : 'Lưu thay đổi'
-                    }}</Button></DialogFooter
+                <DialogFooter><Button v-if="mode === 'permissions'" type="button" variant="outline" :disabled="saving || !changed" @click="reset">Khôi phục</Button><Button type="button" variant="ghost" :disabled="saving" @click="close">Hủy</Button><Button type="submit" :disabled="saving || (mode === 'permissions' && !changed)">{{ saving ? 'Đang lưu…' : 'Lưu thay đổi' }}</Button></DialogFooter
                 >
             </form>
         </DialogContent>

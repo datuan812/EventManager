@@ -45,6 +45,7 @@ import {
     workTypes,
     payConfiguration,
     payrollCalculations,
+    payrollPeriods,
     myTimesheet,
     myEarnings,
     timesheets,
@@ -79,6 +80,9 @@ const mainNavItems = computed<NavItem[]>(() => {
     }
     if (page.props.auth.permissions?.['payroll-calculations.view']?.includes('ALL') || page.props.auth.permissions?.['payroll-calculations.calculate']?.includes('ALL')) {
         items.push({ title: 'Tính tiền công', href: payrollCalculations(), icon: BriefcaseBusiness });
+    }
+    if (page.props.auth.permissions?.['payroll-periods.view']?.includes('ALL')) {
+        items.push({ title: 'Kỳ công', href: payrollPeriods(), icon: ClipboardList });
     }
     if (page.props.auth.permissions?.['timesheets.view-own']?.some((scope) => ['SELF', 'ALL'].includes(scope))) {
         items.push({ title: 'Bảng công của tôi', href: myTimesheet(), icon: ClipboardList });

@@ -32,3 +32,11 @@ Khi xem một tháng, hệ thống chỉ chọn một kết quả tính tiền h
 Các endpoint dùng `timesheets.view-own`, `earnings.view-own`, `timesheets.view`, `timesheets.view-detail`, `earnings.view-detail`; endpoint cá nhân tự xác định Employee từ tài khoản. Chưa triển khai chốt kỳ, thanh toán, xuất Excel hoặc phân bổ bonus/phụ cấp theo sự kiện.
 
 Phần hoàn thiện FINALIZE tích hợp bảng công/thu nhập vào hồ sơ nhân viên khi có `timesheets.view-detail` và bổ sung tab chi phí nhân sự trong hồ sơ sự kiện khi có `event-labor-costs.view`. Dashboard chỉ nhận số liệu payroll khi người dùng có quyền tương ứng; không đưa dữ liệu tiền vào shared props chung. Khu vực `timesheet-issues` liệt kê khoảng mở, công chờ duyệt và kết quả tính lỗi/thời hiệu để chuyển sang quy trình hiện có.
+
+## Payroll Closing (TASK 07.6)
+
+Kỳ công được lưu trong `payroll_periods` theo một tháng duy nhất, khoảng `[starts_at, ends_at)`, với luồng `OPEN → REVIEWING → APPROVED → LOCKED`. `payroll_period_records` xác định nhân viên phát sinh giờ đã duyệt và tham chiếu một Payroll Calculation bao phủ toàn kỳ; không cộng các kết quả chồng lấn. Khi khóa, record lưu snapshot nhân viên, calculation và các phân đoạn, sau đó không cho tính lại/chốt lần hai.
+
+`PayrollPeriodService` thực hiện đối soát và chặn xác nhận/khóa khi còn khoảng mở, công chưa duyệt, thiếu kết quả, kết quả `PROVISIONAL`/lỗi hoặc dữ liệu không hợp lệ. Điều chỉnh sau chốt nằm ở `payroll_adjustments`, không ghi đè snapshot. Thanh toán thủ công được tách trong `payroll_payments`, cho phép nhiều lần ghi nhận và chỉ hoạt động với kỳ `LOCKED`; không tự động chuyển khoản hoặc suy diễn tiền thực nhận.
+
+Xuất báo cáo `.xlsx` chỉ cho kỳ đã khóa (hoặc báo cáo đối soát được yêu cầu rõ), sử dụng period records, giới hạn theo quyền và chống Formula Injection. Chính sách OT, Bonus, phụ cấp, thuế, bảo hiểm và khấu trừ chưa đủ căn cứ để chốt kỳ thực tế sẽ tiếp tục là lỗi chặn.

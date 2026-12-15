@@ -132,3 +132,7 @@ erDiagram
 Các FK nghiệp vụ chủ yếu dùng RESTRICT để bảo toàn lịch sử. FK bảng phân quyền dùng CASCADE cho liên kết. Bản ghi danh mục chính hỗ trợ soft delete; unique vẫn áp dụng cho bản ghi đã xóa mềm. Các dòng nghiệp vụ dùng số lượng decimal; tiền dùng decimal(18,2). Một số quy tắc xuyên dòng chưa có ràng buộc vật lý: tổng số thu hồi không vượt bàn giao, serial thuộc đúng loại thiết bị, số lượng serial, số lượng dương, và đồng nhất sự kiện giữa phiếu liên quan. Các nghiệp vụ sau này cần xác thực, khóa dữ liệu và ghi đồng thời bằng transaction; schema chưa tự thực hiện ghi sổ.
 
 Cần thống nhất danh mục status/type/condition, đơn vị và độ chính xác số lượng, thời điểm ghi sổ, duyệt/hủy chứng từ, chuyển kho, kiểm kê, hoàn trả và xử lý mất/hỏng/tiêu hao; chính sách trạng thái serial, ghi nhận thuê và chi phí; phạm vi quyền, nội dung và thời hạn lưu audit. Chính sách chấm công đã được thống nhất một phần tại [ATTENDANCE.md](ATTENDANCE.md); quy tắc OT chi tiết còn cần HR xác nhận, chưa được triển khai.
+
+### TASK 07.6 — Payroll Closing
+
+Các bảng bổ sung gồm `payroll_periods` (kỳ công và trạng thái), `payroll_period_records` (danh sách nhân viên, tham chiếu calculation và snapshot khóa), `payroll_adjustments` (điều chỉnh tham chiếu sau chốt) và `payroll_payments` (ghi nhận thanh toán thủ công). `payroll_periods` unique theo năm/tháng; record unique theo kỳ/nhân viên. Snapshot được lưu JSON khi chuyển `LOCKED`; không sửa migration payroll đã chạy và không xóa dữ liệu kỳ đã khóa.

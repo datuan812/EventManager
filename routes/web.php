@@ -11,7 +11,9 @@ use App\Http\Controllers\EventController;
 use App\Http\Controllers\EventScheduleController;
 use App\Http\Controllers\EventTaskController;
 use App\Http\Controllers\PayConfigurationController;
+use App\Http\Controllers\PayrollAdjustmentController;
 use App\Http\Controllers\PayrollCalculationController;
+use App\Http\Controllers\PayrollPeriodController;
 use App\Http\Controllers\PositionController;
 use App\Http\Controllers\RoleManagementController;
 use App\Http\Controllers\Teams\TeamInvitationController;
@@ -75,6 +77,11 @@ Route::middleware(['auth'])->group(function () {
 
         return Inertia::render('payroll/Calculations');
     })->name('workspace.payroll-calculations');
+    Route::get('workspace/payroll-periods', function (Request $request) {
+        abort_unless($request->user()->hasPermissionScope('payroll-periods.view', 'ALL'), 403);
+
+        return Inertia::render('payroll/Periods');
+    })->name('workspace.payroll-periods');
     Route::get('workspace/my-timesheet', function (Request $request) {
         abort_unless($request->user()->hasPermissionScope('timesheets.view-own', 'SELF') || $request->user()->hasPermissionScope('timesheets.view-own', 'ALL'), 403);
 
@@ -98,6 +105,20 @@ Route::middleware(['auth'])->group(function () {
     Route::get('management/attendance/current', [AttendanceController::class, 'current'])->name('management.attendance.current');
     Route::get('management/timesheets/my', [TimesheetController::class, 'own'])->name('management.timesheets.my');
     Route::get('management/timesheets/my-earnings', [TimesheetController::class, 'ownEarnings'])->name('management.timesheets.my-earnings');
+    Route::get('management/payroll/periods', [PayrollPeriodController::class, 'index'])->name('management.payroll.periods.index');
+    Route::post('management/payroll/periods', [PayrollPeriodController::class, 'store'])->name('management.payroll.periods.store');
+    Route::get('management/payroll/periods/{period}', [PayrollPeriodController::class, 'show'])->name('management.payroll.periods.show');
+    Route::post('management/payroll/periods/{period}/reconcile', [PayrollPeriodController::class, 'reconcile'])->name('management.payroll.periods.reconcile');
+    Route::post('management/payroll/periods/{period}/calculate', [PayrollPeriodController::class, 'calculate'])->name('management.payroll.periods.calculate');
+    Route::post('management/payroll/periods/{period}/approve', [PayrollPeriodController::class, 'approve'])->name('management.payroll.periods.approve');
+    Route::post('management/payroll/periods/{period}/lock', [PayrollPeriodController::class, 'lock'])->name('management.payroll.periods.lock');
+    Route::get('management/payroll/periods/{period}/export', [PayrollPeriodController::class, 'export'])->name('management.payroll.periods.export');
+    Route::get('management/payroll/periods/{period}/payments', [PayrollPeriodController::class, 'payments'])->name('management.payroll.periods.payments');
+    Route::post('management/payroll/periods/{period}/payments', [PayrollPeriodController::class, 'recordPayment'])->name('management.payroll.periods.payments.store');
+    Route::get('management/payroll/payslip', [PayrollPeriodController::class, 'ownPayslip'])->name('management.payroll.payslip.own');
+    Route::get('management/payroll/periods/{period}/adjustments', [PayrollAdjustmentController::class, 'index'])->name('management.payroll.adjustments.index');
+    Route::post('management/payroll/periods/{period}/adjustments', [PayrollAdjustmentController::class, 'store'])->name('management.payroll.adjustments.store');
+    Route::patch('management/payroll/adjustments/{adjustment}', [PayrollAdjustmentController::class, 'approve'])->name('management.payroll.adjustments.approve');
     Route::get('management/timesheets', [TimesheetController::class, 'management'])->name('management.timesheets.index');
     Route::get('management/timesheets/issues', [TimesheetController::class, 'issues'])->name('management.timesheets.issues');
     Route::get('management/timesheets/{employee}', [TimesheetController::class, 'employee'])->name('management.timesheets.employee');

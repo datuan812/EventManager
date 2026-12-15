@@ -7,6 +7,7 @@ use App\Models\Employee;
 use App\Models\Event;
 use App\Models\PayrollCalculation;
 use App\Models\PayrollCalculationItem;
+use App\Models\PayrollPeriod;
 use App\Services\TimesheetQueryService;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
@@ -27,7 +28,13 @@ class TimesheetController extends Controller
         abort_unless($request->user()->hasPermissionScope('earnings.view-own', 'SELF') || $request->user()->hasPermissionScope('earnings.view-own', 'ALL'), 403);
         $employee = $service->employeeForUser($request->user()->id);
 
-        return response()->json($service->earnings($employee, ...$this->period($request)));
+        [$from, $to] = $this->period($request);
+        $earnings = $service->earnings($employee, $from, $to);
+        $period = PayrollPeriod::where('status', 'LOCKED')->where('starts_at', $from)->where('ends_at', $to)->first();
+        $official = $period?->records()->where('employee_id', $employee->id)->first();
+        $earnings['official_payslip'] = $official ? ['period' => $period->only(['id', 'code', 'name', 'locked_at']), 'record' => $official->only(['approved_seconds', 'calculated_seconds', 'hourly_amount', 'bonus_amount', 'allowance_amount', 'total_amount', 'payment_status', 'snapshot'])] : null;
+
+        return response()->json($earnings);
     }
 
     public function management(Request $request, TimesheetQueryService $service): JsonResponse

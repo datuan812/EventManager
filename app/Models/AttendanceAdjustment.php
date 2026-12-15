@@ -20,6 +20,11 @@ class AttendanceAdjustment extends Model
         return $this->belongsTo(WorkType::class);
     }
 
+    public function employee(): BelongsTo
+    {
+        return $this->belongsTo(Employee::class);
+    }
+
     public function eventSchedule(): BelongsTo
     {
         return $this->belongsTo(EventSchedule::class);

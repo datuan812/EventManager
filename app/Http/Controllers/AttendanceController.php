@@ -10,6 +10,7 @@ use App\Models\AuditLog;
 use App\Models\Employee;
 use App\Models\Event;
 use App\Models\EventTask;
+use App\Models\PayrollPeriod;
 use App\Models\WorkType;
 use App\Services\AttendanceApprovalService;
 use App\Services\AttendanceService;
@@ -152,6 +153,7 @@ class AttendanceController extends Controller
             }
             $data['starts_at'] = Carbon::parse($data['starts_at'])->utc();
             $data['ends_at'] = Carbon::parse($data['ends_at'])->utc();
+            abort_if(PayrollPeriod::where('status', 'LOCKED')->where('starts_at', '<', $data['ends_at'])->where('ends_at', '>', $data['starts_at'])->exists(), 409, 'Khoảng thời gian thuộc kỳ công đã khóa.');
             if (AttendanceAdjustment::where('employee_id', $employee->id)->where('status', 'PENDING')->where('starts_at', $data['starts_at'])->where('ends_at', $data['ends_at'])->exists()) {
                 throw ValidationException::withMessages(['starts_at' => 'Yêu cầu này đang chờ xử lý.']);
             }

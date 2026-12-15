@@ -27,6 +27,7 @@ class AssignRolePermissionsRequest extends FormRequest
             'permissions' => ['present', 'array'],
             'permissions.*.id' => ['required', 'integer', 'exists:permissions,id'],
             'permissions.*.scope' => ['required', Rule::in(['NONE', 'SELF', 'ASSIGNED', 'MANAGED', 'ALL'])],
+            'role_updated_at' => ['nullable', 'date'],
         ];
     }
 }

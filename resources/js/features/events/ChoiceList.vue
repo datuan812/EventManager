@@ -10,8 +10,13 @@ const props = defineProps<{
     kind: 'customer' | 'venue' | 'employee';
     multiple?: boolean;
     selectedOptions?: Option[];
+    departmentId?: number | null;
+    positionId?: number | null;
+    employeeType?: string;
+    existingIds?: number[];
 }>();
 const value = defineModel<number[]>({ required: true });
+const emit = defineEmits<{ loaded: [ids: number[]] }>();
 const labels = ref<Record<number, string>>(
     Object.fromEntries(
         (props.selectedOptions ?? []).map((option) => [option.id, option.name]),
@@ -40,6 +45,13 @@ async function load() {
         search: search.value || undefined,
         page: page.value,
         ...(props.kind === 'customer' ? {} : { status: 'ACTIVE' }),
+        ...(props.kind === 'employee'
+            ? {
+                  department_id: props.departmentId ?? undefined,
+                  position_id: props.positionId ?? undefined,
+                  employee_type: props.employeeType || undefined,
+              }
+            : {}),
     };
     const url =
         props.kind === 'customer'
@@ -55,6 +67,10 @@ async function load() {
             current.signal,
         );
         options.value = result.data;
+        emit(
+            'loaded',
+            result.data.map((option) => option.id),
+        );
         for (const option of result.data) labels.value[option.id] = option.name;
         lastPage.value = result.last_page;
     } catch (reason) {
@@ -72,6 +88,13 @@ watch(search, () => {
         void load();
     }, 300);
 });
+watch(
+    () => [props.departmentId, props.positionId, props.employeeType],
+    () => {
+        page.value = 1;
+        void load();
+    },
+);
 function toggle(id: number) {
     value.value = props.multiple
         ? value.value.includes(id)
@@ -125,7 +148,13 @@ onBeforeUnmount(() => {
                     :checked="value.includes(item.id)"
                     type="checkbox"
                     @change="toggle(item.id)"
-                />{{ item.name }}</label
+                />{{ item.name
+                }}<span
+                    v-if="existingIds?.includes(item.id)"
+                    class="text-muted-foreground"
+                >
+                    · Đã phân công</span
+                ></label
             >
         </div>
         <p class="text-xs text-muted-foreground">

@@ -5,11 +5,13 @@ namespace App\Http\Controllers;
 use App\Enums\EventStatus;
 use App\Http\Requests\SaveEventRequest;
 use App\Models\AuditLog;
+use App\Models\Employee;
 use App\Models\Event;
 use App\Models\EventLocation;
 use App\Models\EventSchedule;
 use App\Services\EventManagementService;
 use App\Services\EventVisibility;
+use App\Services\WorkVisibility;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -18,6 +20,30 @@ use Illuminate\Validation\Rule;
 
 class EventController extends Controller
 {
+    public function workSummary(Request $request, Event $event, WorkVisibility $visibility): JsonResponse
+    {
+        Gate::authorize('view', $event);
+        $data = [];
+        $permissions = $request->user()->effectivePermissions();
+        if (! empty($permissions['event-assignments.view']) && $request->user()->can('viewAny', Employee::class)) {
+            $data['employees'] = $visibility->assignments($request->user())->where('event_id', $event->id)->where('status', 'ACTIVE')
+                ->where(fn ($q) => $q->where('has_event_assignment', true)->orWhereHas('schedules', fn ($q) => $q->where('status', 'ACTIVE')->whereHas('schedule', fn ($q) => $q->where('status', '!=', 'CANCELLED'))))
+                ->count();
+        }
+        if (! empty($permissions['event-tasks.view'])) {
+            $query = $visibility->tasks($request->user())->where('event_id', $event->id);
+            $data['total'] = (clone $query)->count();
+            foreach (['TODO', 'IN_PROGRESS', 'BLOCKED', 'COMPLETED', 'CANCELLED'] as $status) {
+                $data[strtolower($status)] = (clone $query)->where('status', $status)->count();
+            }
+            $data['overdue'] = (clone $query)->whereNotIn('status', ['COMPLETED', 'CANCELLED'])->where('due_at', '<', now())->count();
+            $denominator = $data['total'] - $data['cancelled'];
+            $data['completion_percent'] = $denominator ? round($data['completed'] * 100 / $denominator, 1) : 0;
+        }
+
+        return response()->json($data);
+    }
+
     public function locations(Request $request, Event $event, EventManagementService $service): JsonResponse
     {
         Gate::authorize('manageLocations', $event);

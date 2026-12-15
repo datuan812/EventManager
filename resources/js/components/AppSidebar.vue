@@ -11,6 +11,8 @@ import {
     LayoutGrid,
     ShieldCheck,
     UsersRound,
+    ClipboardList,
+    CalendarCheck,
 } from '@lucide/vue';
 import { computed } from 'vue';
 import NavMain from '@/components/NavMain.vue';
@@ -31,6 +33,10 @@ import {
     venues,
     events,
     eventCalendar,
+    assignments,
+    tasks,
+    myTasks,
+    mySchedule,
 } from '@/routes/workspace';
 import type { NavItem } from '@/types';
 
@@ -98,6 +104,53 @@ const mainNavItems = computed<NavItem[]>(() => {
             icon: ShieldCheck,
         });
     }
+    if (
+        page.props.auth.permissions?.['event-assignments.view']?.some((scope) =>
+            ['ALL', 'MANAGED', 'ASSIGNED', 'SELF'].includes(scope),
+        ) &&
+        page.props.auth.permissions?.['employees.view']?.some((scope) =>
+            ['ALL', 'SELF', 'MANAGED'].includes(scope),
+        )
+    ) {
+        items.push({
+            title: 'Phân công nhân sự',
+            href: assignments(),
+            icon: UsersRound,
+        });
+    }
+    if (
+        page.props.auth.permissions?.['event-tasks.view']?.some((scope) =>
+            ['ALL', 'MANAGED', 'ASSIGNED', 'SELF'].includes(scope),
+        )
+    ) {
+        items.push({
+            title: 'Quản lý công việc',
+            href: tasks(),
+            icon: ClipboardList,
+        });
+    }
+    if (
+        page.props.auth.permissions?.['my-tasks.view']?.some((scope) =>
+            ['ALL', 'SELF'].includes(scope),
+        )
+    ) {
+        items.push({
+            title: 'Công việc của tôi',
+            href: myTasks(),
+            icon: ClipboardList,
+        });
+    }
+    if (
+        page.props.auth.permissions?.['my-schedule.view']?.some((scope) =>
+            ['ALL', 'SELF'].includes(scope),
+        )
+    ) {
+        items.push({
+            title: 'Lịch làm việc của tôi',
+            href: mySchedule(),
+            icon: CalendarCheck,
+        });
+    }
     return items;
 });
 </script>
@@ -143,6 +196,8 @@ const mainNavItems = computed<NavItem[]>(() => {
                             'Địa điểm',
                             'Sự kiện',
                             'Lịch sự kiện',
+                            'Phân công nhân sự',
+                            'Quản lý công việc',
                         ].includes(item.title),
                     )
                 "
@@ -154,7 +209,26 @@ const mainNavItems = computed<NavItem[]>(() => {
                             'Địa điểm',
                             'Sự kiện',
                             'Lịch sự kiện',
+                            'Phân công nhân sự',
+                            'Quản lý công việc',
                         ].includes(item.title),
+                    )
+                "
+            />
+            <NavMain
+                v-if="
+                    mainNavItems.some((item) =>
+                        ['Công việc của tôi', 'Lịch làm việc của tôi'].includes(
+                            item.title,
+                        ),
+                    )
+                "
+                label="Công việc cá nhân"
+                :items="
+                    mainNavItems.filter((item) =>
+                        ['Công việc của tôi', 'Lịch làm việc của tôi'].includes(
+                            item.title,
+                        ),
                     )
                 "
             />

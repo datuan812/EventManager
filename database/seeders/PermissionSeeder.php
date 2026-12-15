@@ -57,6 +57,20 @@ class PermissionSeeder extends Seeder
             'venues.create' => 'Tạo địa điểm',
             'venues.update' => 'Cập nhật địa điểm',
             'venues.status' => 'Thay đổi trạng thái địa điểm',
+            'event-assignments.view' => 'Xem phân công nhân sự',
+            'event-assignments.create' => 'Tạo phân công nhân sự',
+            'event-assignments.update' => 'Cập nhật phân công nhân sự',
+            'event-assignments.cancel' => 'Hủy phân công nhân sự',
+            'event-tasks.view' => 'Xem công việc sự kiện',
+            'event-tasks.create' => 'Tạo công việc sự kiện',
+            'event-tasks.update' => 'Cập nhật công việc sự kiện',
+            'event-tasks.assign' => 'Giao công việc',
+            'event-tasks.status' => 'Cập nhật trạng thái công việc',
+            'event-tasks.cancel' => 'Hủy công việc',
+            'event-tasks.view-activity' => 'Xem lịch sử công việc',
+            'my-tasks.view' => 'Xem công việc của tôi',
+            'my-tasks.status' => 'Cập nhật công việc của tôi',
+            'my-schedule.view' => 'Xem lịch làm việc của tôi',
         ];
 
         DB::transaction(function () use ($permissions): void {

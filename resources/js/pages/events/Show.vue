@@ -5,6 +5,8 @@ import { toast } from 'vue-sonner';
 import { Button } from '@/components/ui/button';
 import SchedulePanel from '@/features/events/SchedulePanel.vue';
 import RelationsPanel from '@/features/events/RelationsPanel.vue';
+import EventWorkPanel from '@/features/work/EventWorkPanel.vue';
+import EventWorkSummary from '@/features/work/EventWorkSummary.vue';
 import {
     Dialog,
     DialogContent,
@@ -196,6 +198,25 @@ onMounted(load);
                         { key: 'overview', label: 'Tổng quan' },
                         { key: 'schedules', label: 'Lịch trình' },
                         { key: 'managers', label: 'Người phụ trách' },
+                        ...(auth.permissions?.['event-assignments.view']?.some(
+                            (scope) =>
+                                ['ALL', 'MANAGED', 'ASSIGNED', 'SELF'].includes(
+                                    scope,
+                                ),
+                        ) &&
+                        auth.permissions?.['employees.view']?.some((scope) =>
+                            ['ALL', 'SELF', 'MANAGED'].includes(scope),
+                        )
+                            ? [{ key: 'assignments', label: 'Nhân sự' }]
+                            : []),
+                        ...(auth.permissions?.['event-tasks.view']?.some(
+                            (scope) =>
+                                ['ALL', 'MANAGED', 'ASSIGNED', 'SELF'].includes(
+                                    scope,
+                                ),
+                        )
+                            ? [{ key: 'tasks', label: 'Công việc' }]
+                            : []),
                         ...(can('view-activity')
                             ? [{ key: 'activity', label: 'Hoạt động' }]
                             : []),
@@ -261,11 +282,18 @@ onMounted(load);
                         <strong>Cập nhật:</strong>
                         {{ formatTime(item.updated_at) }}
                     </p>
+                    <EventWorkSummary :event-id="eventId" />
                 </div>
                 <SchedulePanel
                     v-else-if="tab === 'schedules'"
                     :event="item"
                     :can-manage="can('manage-schedules')"
+                />
+                <EventWorkPanel
+                    v-else-if="tab === 'assignments' || tab === 'tasks'"
+                    :key="tab"
+                    :event-id="eventId"
+                    :kind="tab"
                 />
                 <div v-else-if="tab === 'managers'" class="space-y-3">
                     <p

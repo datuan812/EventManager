@@ -11,6 +11,7 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import AccountPanel from '@/features/employees/AccountPanel.vue';
+import EmployeeWorkPanel from '@/features/work/EmployeeWorkPanel.vue';
 import { csrfToken, writeEmployee } from '@/features/employees/api';
 import { activity, show, status } from '@/routes/management/employees';
 import { upload } from '@/routes/management/employees/avatar';
@@ -54,7 +55,9 @@ const auth = usePage().props.auth;
 const employee = ref<Employee | null>(null);
 const loading = ref(true);
 const error = ref('');
-const tab = ref<'overview' | 'work' | 'account' | 'activity'>('overview');
+const tab = ref<
+    'overview' | 'work' | 'account' | 'activity' | 'assignments' | 'tasks'
+>('overview');
 const logs = ref<Activity[]>([]);
 const logPage = ref(1);
 const logLastPage = ref(1);
@@ -67,13 +70,38 @@ const can = (permission: string) =>
     auth.permissions?.[permission]?.includes('ALL') ?? false;
 const canLink = computed(() => can('employees.link-user') && can('users.view'));
 const tabs = computed<
-    { id: 'overview' | 'work' | 'account' | 'activity'; label: string }[]
+    {
+        id:
+            | 'overview'
+            | 'work'
+            | 'account'
+            | 'activity'
+            | 'assignments'
+            | 'tasks';
+        label: string;
+    }[]
 >(() => [
     { id: 'overview', label: 'Tổng quan' },
-    { id: 'work', label: 'Công việc' },
+    { id: 'work', label: 'Thông tin công việc' },
     { id: 'account', label: 'Tài khoản' },
     ...(can('employees.view-activity')
         ? [{ id: 'activity' as const, label: 'Hoạt động' }]
+        : []),
+    ...(auth.permissions?.['employees.view']?.some((scope) =>
+        ['ALL', 'SELF', 'MANAGED'].includes(scope),
+    ) &&
+    auth.permissions?.['event-assignments.view']?.some((scope) =>
+        ['ALL', 'SELF', 'MANAGED', 'ASSIGNED'].includes(scope),
+    )
+        ? [{ id: 'assignments' as const, label: 'Sự kiện' }]
+        : []),
+    ...(auth.permissions?.['employees.view']?.some((scope) =>
+        ['ALL', 'SELF', 'MANAGED'].includes(scope),
+    ) &&
+    auth.permissions?.['event-tasks.view']?.some((scope) =>
+        ['ALL', 'SELF', 'MANAGED', 'ASSIGNED'].includes(scope),
+    )
+        ? [{ id: 'tasks' as const, label: 'Công việc' }]
         : []),
 ]);
 const labels: Record<string, string> = {
@@ -390,6 +418,12 @@ onMounted(load);
                         }}
                     </p>
                 </div>
+                <EmployeeWorkPanel
+                    v-else-if="tab === 'assignments' || tab === 'tasks'"
+                    :key="tab"
+                    :employee-id="employee.id"
+                    :kind="tab"
+                />
                 <div v-else-if="tab === 'account'" class="p-6">
                     <AccountPanel
                         :employee-id="employee.id"

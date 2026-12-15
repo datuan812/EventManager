@@ -28,8 +28,11 @@ MySQL `eventmanager` là database duy nhất, charset utf8mb4. Ứng dụng lưu
 | events | Sự kiện: mã duy nhất tùy chọn, loại, customer_id, customer_contact_id, created_by tùy chọn, tên, trạng thái, starts_at, ends_at, mô tả, ghi chú; soft delete. customer_contact_id tham chiếu customer_contacts; created_by tham chiếu users. |
 | event_locations | FK event_id, venue_id; cặp duy nhất. |
 | event_schedules | FK event_id và event_location_id tùy chọn; tên, loại, trạng thái, mô tả, ghi chú, starts_at, ends_at. FK ghép đảm bảo địa điểm thuộc cùng sự kiện. |
-| event_managers, event_assignments | FK event_id và employee_id; mỗi cặp duy nhất. |
-| event_tasks | FK event_id, employee_id tùy chọn; tên, trạng thái, hạn và mô tả. |
+| event_managers | FK event_id và employee_id; mỗi cặp duy nhất. |
+| event_assignments | PK id, FK event_id, employee_id, department_id, position_id, assigned_by và event_location_id; duy nhất theo sự kiện và nhân viên. has_event_assignment phân biệt phân công cấp sự kiện với bản ghi cha chỉ phục vụ lịch trình; trạng thái, vai trò, thời gian dự kiến và ghi chú; FK ghép bảo đảm địa điểm thuộc sự kiện. |
+| schedule_assignments | PK id; FK event_id, event_assignment_id, event_schedule_id, assigned_by; duy nhất theo cặp phân công và lịch trình. FK ghép bảo đảm phân công và lịch trình thuộc cùng sự kiện; trạng thái, vai trò, thời gian dự kiến và ghi chú. |
+| event_tasks | FK event_id, employee_id, event_schedule_id, department_id, assigned_by; một người thực hiện tùy chọn. Mã duy nhất tùy chọn, tên, trạng thái, ưu tiên, bắt đầu dự kiến, hạn, hoàn thành thực tế, mô tả, ghi chú; FK ghép bảo đảm lịch trình thuộc sự kiện. |
+| event_task_status_history | PK id; FK event_task_id, user_id; trạng thái trước/sau, ghi chú, thời điểm. |
 | event_status_history | FK event_id, user_id tùy chọn; previous_status, status, ghi chú, created_at. |
 | attendance_records | FK employee_id, event_id tùy chọn; starts_at, ends_at tùy chọn và ghi chú. Thời điểm kết thúc có thể thuộc ngày sau. |
 
@@ -84,8 +87,11 @@ erDiagram
     EVENTS ||--o{ EVENT_SCHEDULES : schedules
     EVENT_LOCATIONS o|--o{ EVENT_SCHEDULES : location
     EVENTS }o--o{ EMPLOYEES : assignments_and_managers
+    EVENT_ASSIGNMENTS ||--o{ SCHEDULE_ASSIGNMENTS : schedules
+    EVENT_SCHEDULES ||--o{ SCHEDULE_ASSIGNMENTS : assigned
     EMPLOYEES ||--o{ ATTENDANCE_RECORDS : records
     EVENTS ||--o{ EVENT_TASKS : tasks
+    EVENT_TASKS ||--o{ EVENT_TASK_STATUS_HISTORY : history
     EQUIPMENT_CATEGORIES o|--o{ EQUIPMENT_ITEMS : groups
     EQUIPMENT_ITEMS ||--o{ EQUIPMENT_ASSETS : serials
     EQUIPMENT_ASSETS ||--o{ EQUIPMENT_ASSET_STATUS_HISTORY : history
@@ -110,4 +116,4 @@ erDiagram
 
 Các FK nghiệp vụ chủ yếu dùng RESTRICT để bảo toàn lịch sử. FK bảng phân quyền dùng CASCADE cho liên kết. Bản ghi danh mục chính hỗ trợ soft delete; unique vẫn áp dụng cho bản ghi đã xóa mềm. Các dòng nghiệp vụ dùng số lượng decimal; tiền dùng decimal(18,2). Một số quy tắc xuyên dòng chưa có ràng buộc vật lý: tổng số thu hồi không vượt bàn giao, serial thuộc đúng loại thiết bị, số lượng serial, số lượng dương, và đồng nhất sự kiện giữa phiếu liên quan. Các nghiệp vụ sau này cần xác thực, khóa dữ liệu và ghi đồng thời bằng transaction; schema chưa tự thực hiện ghi sổ.
 
-Cần thống nhất danh mục status/type/condition, đơn vị và độ chính xác số lượng, thời điểm ghi sổ, duyệt/hủy chứng từ, chuyển kho, kiểm kê, hoàn trả và xử lý mất/hỏng/tiêu hao; chính sách trạng thái serial, ghi nhận thuê và chi phí; quy tắc chấm công, OT, duyệt, nghỉ và lương; phạm vi quyền, nội dung và thời hạn lưu audit. Chưa có logic áp đặt các quy tắc này.
+Cần thống nhất danh mục status/type/condition, đơn vị và độ chính xác số lượng, thời điểm ghi sổ, duyệt/hủy chứng từ, chuyển kho, kiểm kê, hoàn trả và xử lý mất/hỏng/tiêu hao; chính sách trạng thái serial, ghi nhận thuê và chi phí; phạm vi quyền, nội dung và thời hạn lưu audit. Chính sách chấm công đã được thống nhất một phần tại [ATTENDANCE.md](ATTENDANCE.md); quy tắc OT chi tiết còn cần HR xác nhận, chưa được triển khai.

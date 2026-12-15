@@ -49,6 +49,11 @@ class Event extends Model
         return $this->hasMany(EventTask::class, 'event_id');
     }
 
+    public function assignments(): HasMany
+    {
+        return $this->hasMany(EventAssignment::class);
+    }
+
     public function statusHistory(): HasMany
     {
         return $this->hasMany(EventStatusHistory::class, 'event_id');
@@ -92,5 +97,21 @@ class Event extends Model
     public function employees(): BelongsToMany
     {
         return $this->belongsToMany(Employee::class, 'event_assignments')->withTimestamps();
+    }
+
+    public function activeEmployees(): BelongsToMany
+    {
+        return $this->belongsToMany(Employee::class, 'event_assignments')
+            ->wherePivot('status', 'ACTIVE')
+            ->where(function ($query): void {
+                $query->where('event_assignments.has_event_assignment', true)
+                    ->orWhereExists(function ($query): void {
+                        $query->selectRaw('1')->from('schedule_assignments')
+                            ->join('event_schedules', 'event_schedules.id', '=', 'schedule_assignments.event_schedule_id')
+                            ->whereColumn('schedule_assignments.event_assignment_id', 'event_assignments.id')
+                            ->where('schedule_assignments.status', 'ACTIVE')
+                            ->where('event_schedules.status', '!=', 'CANCELLED');
+                    });
+            });
     }
 }

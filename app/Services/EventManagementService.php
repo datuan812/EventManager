@@ -102,6 +102,9 @@ class EventManagementService
             if ($location->schedules()->exists()) {
                 throw ValidationException::withMessages(['venue_ids' => 'Không thể gỡ địa điểm đã liên kết lịch trình.']);
             }
+            if (DB::table('event_assignments')->where('event_location_id', $location->id)->exists()) {
+                throw ValidationException::withMessages(['venue_ids' => 'Không thể gỡ địa điểm đã liên kết phân công nhân sự.']);
+            }
             $location->delete();
         }
     }

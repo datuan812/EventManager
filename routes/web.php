@@ -5,8 +5,10 @@ use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DepartmentController;
 use App\Http\Controllers\EmployeeController;
+use App\Http\Controllers\EventAssignmentController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\EventScheduleController;
+use App\Http\Controllers\EventTaskController;
 use App\Http\Controllers\PositionController;
 use App\Http\Controllers\RoleManagementController;
 use App\Http\Controllers\Teams\TeamInvitationController;
@@ -29,6 +31,43 @@ Route::inertia('/', 'Welcome')->name('home');
 Route::get('dashboard', DashboardController::class)->middleware('auth')->name('dashboard');
 
 Route::middleware(['auth'])->group(function () {
+    Route::get('workspace/assignments', function (Request $request) {
+        abort_unless(! empty($request->user()->effectivePermissions()['event-assignments.view']), 403);
+
+        return Inertia::render('work/Assignments');
+    })->name('workspace.assignments');
+    Route::get('workspace/tasks', function (Request $request) {
+        abort_unless(! empty($request->user()->effectivePermissions()['event-tasks.view']), 403);
+
+        return Inertia::render('work/Tasks', ['personal' => false]);
+    })->name('workspace.tasks');
+    Route::get('workspace/my-tasks', function (Request $request) {
+        abort_unless($request->user()->hasPermissionScope('my-tasks.view', 'SELF'), 403);
+
+        return Inertia::render('work/Tasks', ['personal' => true]);
+    })->name('workspace.my-tasks');
+    Route::get('workspace/my-schedule', function (Request $request) {
+        abort_unless($request->user()->hasPermissionScope('my-schedule.view', 'SELF'), 403);
+
+        return Inertia::render('work/MySchedule');
+    })->name('workspace.my-schedule');
+    Route::get('management/assignments', [EventAssignmentController::class, 'index'])->name('management.assignments.index');
+    Route::post('management/events/{event}/assignments', [EventAssignmentController::class, 'store'])->name('management.events.assignments.store');
+    Route::post('management/events/{event}/assignments/existing', [EventAssignmentController::class, 'existing'])->name('management.events.assignments.existing');
+    Route::put('management/events/{event}/assignments/{assignment}', [EventAssignmentController::class, 'update'])->name('management.events.assignments.update');
+    Route::put('management/events/{event}/assignments/{assignment}/schedules/{scheduleAssignment}', [EventAssignmentController::class, 'updateSchedule'])->name('management.events.assignments.schedules.update');
+    Route::patch('management/events/{event}/assignments/{assignment}/schedules/{scheduleAssignment}/cancel', [EventAssignmentController::class, 'cancelSchedule'])->name('management.events.assignments.schedules.cancel');
+    Route::get('management/events/{event}/assignments/{assignment}/activity', [EventAssignmentController::class, 'activity'])->name('management.events.assignments.activity');
+    Route::patch('management/events/{event}/assignments/{assignment}/cancel', [EventAssignmentController::class, 'cancel'])->name('management.events.assignments.cancel');
+    Route::get('management/tasks', [EventTaskController::class, 'index'])->name('management.tasks.index');
+    Route::post('management/events/{event}/tasks', [EventTaskController::class, 'store'])->name('management.events.tasks.store');
+    Route::get('management/events/{event}/tasks/{task}', [EventTaskController::class, 'show'])->name('management.events.tasks.show');
+    Route::get('management/events/{event}/tasks/{task}/activity', [EventTaskController::class, 'activity'])->name('management.events.tasks.activity');
+    Route::put('management/events/{event}/tasks/{task}', [EventTaskController::class, 'update'])->name('management.events.tasks.update');
+    Route::patch('management/events/{event}/tasks/{task}/status', [EventTaskController::class, 'status'])->name('management.events.tasks.status');
+    Route::get('management/my-tasks', [EventTaskController::class, 'mine'])->name('management.my-tasks.index');
+    Route::get('management/my-schedule', [EventAssignmentController::class, 'mine'])->name('management.my-schedule.index');
+    Route::patch('management/my-tasks/{task}/status', [EventTaskController::class, 'myStatus'])->name('management.my-tasks.status');
     Route::get('workspace/events', function () {
         Gate::authorize('viewAny', Event::class);
 
@@ -65,6 +104,7 @@ Route::middleware(['auth'])->group(function () {
     Route::put('management/events/{event}/locations', [EventController::class, 'locations'])->name('management.events.locations');
     Route::put('management/events/{event}/managers', [EventController::class, 'managers'])->name('management.events.managers');
     Route::get('management/events/{event}/activity', [EventController::class, 'activity'])->name('management.events.activity');
+    Route::get('management/events/{event}/work-summary', [EventController::class, 'workSummary'])->name('management.events.work-summary');
     Route::get('management/events/{event}/status-history', [EventController::class, 'statusHistory'])->name('management.events.status-history');
     Route::get('management/events/{event}/schedules', [EventScheduleController::class, 'index'])->name('management.events.schedules.index');
     Route::post('management/events/{event}/schedule-conflicts', [EventScheduleController::class, 'conflicts'])->name('management.events.schedule-conflicts');

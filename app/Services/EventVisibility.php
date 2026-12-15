@@ -27,7 +27,7 @@ class EventVisibility
                 $query->orWhereHas('managers', fn (Builder $q) => $q->whereKey($employeeId));
             }
             if (in_array('ASSIGNED', $scopes, true)) {
-                $query->orWhereHas('employees', fn (Builder $q) => $q->whereKey($employeeId));
+                $query->orWhereHas('activeEmployees', fn (Builder $q) => $q->whereKey($employeeId));
             }
         });
     }

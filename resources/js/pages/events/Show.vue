@@ -7,6 +7,9 @@ import SchedulePanel from '@/features/events/SchedulePanel.vue';
 import RelationsPanel from '@/features/events/RelationsPanel.vue';
 import EventWorkPanel from '@/features/work/EventWorkPanel.vue';
 import EventWorkSummary from '@/features/work/EventWorkSummary.vue';
+import EventSettings from '@/features/attendance/EventSettings.vue';
+import AttendancePanel from '@/features/attendance/AttendancePanel.vue';
+import EventLaborCostPanel from '@/features/payroll/EventLaborCostPanel.vue';
 import {
     Dialog,
     DialogContent,
@@ -217,6 +220,27 @@ onMounted(load);
                         )
                             ? [{ key: 'tasks', label: 'Công việc' }]
                             : []),
+                        ...(auth.permissions?.['attendance.view']?.some(
+                            (scope) =>
+                                ['ALL', 'MANAGED', 'SELF'].includes(scope),
+                        )
+                            ? [{ key: 'attendance', label: 'Chấm công' }]
+                            : []),
+                        ...(auth.permissions?.['event-labor-costs.view']?.includes('ALL')
+                            ? [{ key: 'labor-costs', label: 'Chi phí nhân sự' }]
+                            : []),
+                        ...(auth.permissions?.[
+                            'attendance-settings.view'
+                        ]?.some((scope) =>
+                            ['ALL', 'MANAGED', 'ASSIGNED'].includes(scope),
+                        )
+                            ? [
+                                  {
+                                      key: 'attendance-settings',
+                                      label: 'Cấu hình chấm công',
+                                  },
+                              ]
+                            : []),
                         ...(can('view-activity')
                             ? [{ key: 'activity', label: 'Hoạt động' }]
                             : []),
@@ -294,6 +318,33 @@ onMounted(load);
                     :key="tab"
                     :event-id="eventId"
                     :kind="tab"
+                />
+                <EventSettings
+                    v-else-if="tab === 'attendance-settings'"
+                    :event-id="eventId"
+                    :locations="item.locations || []"
+                    :can-update="
+                        !!auth.permissions?.[
+                            'attendance-settings.update'
+                        ]?.some((scope) =>
+                            ['ALL', 'MANAGED', 'ASSIGNED'].includes(scope),
+                        )
+                    "
+                    :can-qr="
+                        !!auth.permissions?.[
+                            'attendance-settings.manage-qr'
+                        ]?.some((scope) =>
+                            ['ALL', 'MANAGED', 'ASSIGNED'].includes(scope),
+                        )
+                    "
+                />
+                <AttendancePanel
+                    v-else-if="tab === 'attendance'"
+                    :event-id="eventId"
+                />
+                <EventLaborCostPanel
+                    v-else-if="tab === 'labor-costs'"
+                    :event-id="eventId"
                 />
                 <div v-else-if="tab === 'managers'" class="space-y-3">
                     <p

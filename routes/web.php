@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\CustomerContactController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
@@ -9,9 +10,12 @@ use App\Http\Controllers\EventAssignmentController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\EventScheduleController;
 use App\Http\Controllers\EventTaskController;
+use App\Http\Controllers\PayConfigurationController;
+use App\Http\Controllers\PayrollCalculationController;
 use App\Http\Controllers\PositionController;
 use App\Http\Controllers\RoleManagementController;
 use App\Http\Controllers\Teams\TeamInvitationController;
+use App\Http\Controllers\TimesheetController;
 use App\Http\Controllers\UserManagementController;
 use App\Http\Controllers\VenueController;
 use App\Models\Customer;
@@ -31,6 +35,121 @@ Route::inertia('/', 'Welcome')->name('home');
 Route::get('dashboard', DashboardController::class)->middleware('auth')->name('dashboard');
 
 Route::middleware(['auth'])->group(function () {
+    Route::get('workspace/attendance', function (Request $request) {
+        abort_unless($request->user()->hasPermissionScope('attendance.view-own', 'SELF'), 403);
+
+        return Inertia::render('attendance/Index');
+    })->name('workspace.attendance');
+    Route::get('workspace/attendance-history', function (Request $request) {
+        abort_unless($request->user()->hasPermissionScope('attendance.view-own', 'SELF'), 403);
+
+        return Inertia::render('attendance/History');
+    })->name('workspace.attendance-history');
+    Route::get('workspace/attendance-adjustments', function (Request $request) {
+        abort_unless($request->user()->hasPermissionScope('attendance-adjustments.view-own', 'SELF') || $request->user()->hasPermissionScope('attendance-adjustments.create', 'SELF'), 403);
+
+        return Inertia::render('attendance/Adjustments');
+    })->name('workspace.attendance-adjustments');
+    Route::get('workspace/attendance-management', function (Request $request) {
+        abort_unless(! empty($request->user()->effectivePermissions()['attendance.view']), 403);
+
+        return Inertia::render('attendance/Management');
+    })->name('workspace.attendance-management');
+    Route::get('workspace/work-types', function (Request $request) {
+        abort_unless($request->user()->hasPermissionScope('work-types.view', 'ALL'), 403);
+
+        return Inertia::render('attendance/WorkTypes');
+    })->name('workspace.work-types');
+    Route::get('workspace/attendance-adjustments-management', function (Request $request) {
+        abort_unless(array_intersect($request->user()->effectivePermissions()['attendance-adjustments.view'] ?? [], ['ALL', 'MANAGED', 'SELF']), 403);
+
+        return Inertia::render('attendance/AdjustmentManagement');
+    })->name('workspace.attendance-adjustments-management');
+    Route::get('workspace/pay-configuration', function (Request $request) {
+        abort_unless($request->user()->hasPermissionScope('pay-policies.view', 'ALL') || $request->user()->hasPermissionScope('pay-rates.view', 'ALL'), 403);
+
+        return Inertia::render('payroll/Configuration');
+    })->name('workspace.pay-configuration');
+    Route::get('workspace/payroll-calculations', function (Request $request) {
+        abort_unless($request->user()->hasPermissionScope('payroll-calculations.view', 'ALL') || $request->user()->hasPermissionScope('payroll-calculations.calculate', 'ALL'), 403);
+
+        return Inertia::render('payroll/Calculations');
+    })->name('workspace.payroll-calculations');
+    Route::get('workspace/my-timesheet', function (Request $request) {
+        abort_unless($request->user()->hasPermissionScope('timesheets.view-own', 'SELF') || $request->user()->hasPermissionScope('timesheets.view-own', 'ALL'), 403);
+
+        return Inertia::render('timesheets/MyTimesheet');
+    })->name('workspace.my-timesheet');
+    Route::get('workspace/my-earnings', function (Request $request) {
+        abort_unless($request->user()->hasPermissionScope('earnings.view-own', 'SELF') || $request->user()->hasPermissionScope('earnings.view-own', 'ALL'), 403);
+
+        return Inertia::render('timesheets/MyEarnings');
+    })->name('workspace.my-earnings');
+    Route::get('workspace/timesheets', function (Request $request) {
+        abort_unless($request->user()->hasPermissionScope('timesheets.view', 'ALL'), 403);
+
+        return Inertia::render('timesheets/Management');
+    })->name('workspace.timesheets');
+    Route::get('workspace/timesheet-issues', function (Request $request) {
+        abort_unless($request->user()->hasPermissionScope('timesheets.view', 'ALL'), 403);
+
+        return Inertia::render('timesheets/Issues');
+    })->name('workspace.timesheet-issues');
+    Route::get('management/attendance/current', [AttendanceController::class, 'current'])->name('management.attendance.current');
+    Route::get('management/timesheets/my', [TimesheetController::class, 'own'])->name('management.timesheets.my');
+    Route::get('management/timesheets/my-earnings', [TimesheetController::class, 'ownEarnings'])->name('management.timesheets.my-earnings');
+    Route::get('management/timesheets', [TimesheetController::class, 'management'])->name('management.timesheets.index');
+    Route::get('management/timesheets/issues', [TimesheetController::class, 'issues'])->name('management.timesheets.issues');
+    Route::get('management/timesheets/{employee}', [TimesheetController::class, 'employee'])->name('management.timesheets.employee');
+    Route::get('management/events/{event}/labor-costs', [TimesheetController::class, 'eventLaborCost'])->name('management.events.labor-costs');
+    Route::get('management/attendance/history', [AttendanceController::class, 'history'])->name('management.attendance.history');
+    Route::get('management/attendance/history/{record}', [AttendanceController::class, 'ownDetail'])->name('management.attendance.detail');
+    Route::post('management/attendance/check-in', [AttendanceController::class, 'checkIn'])->name('management.attendance.check-in');
+    Route::post('management/attendance/check-out', [AttendanceController::class, 'checkOut'])->name('management.attendance.check-out');
+    Route::get('management/attendance/adjustments', [AttendanceController::class, 'adjustments'])->name('management.attendance.adjustments');
+    Route::post('management/attendance/adjustments', [AttendanceController::class, 'adjust'])->name('management.attendance.adjust');
+    Route::get('management/attendance/adjustments-management', [AttendanceController::class, 'managementAdjustments'])->name('management.attendance.adjustments-management');
+    Route::get('management/attendance/adjustments/{adjustment}', [AttendanceController::class, 'adjustmentDetail'])->name('management.attendance.adjustment-detail');
+    Route::get('management/attendance/records', [AttendanceController::class, 'management'])->name('management.attendance.records');
+    Route::get('management/attendance/records/{record}', [AttendanceController::class, 'managementDetail'])->name('management.attendance.records-detail');
+    Route::get('management/attendance/records/{record}/approval-history', [AttendanceController::class, 'approvalHistory'])->name('management.attendance.approval-history');
+    Route::post('management/attendance/records/{record}/confirm', [AttendanceController::class, 'confirm'])->name('management.attendance.confirm');
+    Route::post('management/attendance/records/{record}/approve', [AttendanceController::class, 'approve'])->name('management.attendance.approve');
+    Route::post('management/attendance/records/batch-confirm', [AttendanceController::class, 'batchConfirm'])->name('management.attendance.batch-confirm');
+    Route::post('management/attendance/adjustments/{adjustment}/approval', [AttendanceController::class, 'adjustmentApproval'])->name('management.attendance.adjustment-approval');
+    Route::get('management/events/{event}/attendance-settings', [AttendanceController::class, 'settings'])->name('management.events.attendance-settings.show');
+    Route::get('management/events/{event}/attendance-verification', [AttendanceController::class, 'verificationMethod'])->name('management.events.attendance-verification');
+    Route::put('management/events/{event}/attendance-settings', [AttendanceController::class, 'updateSettings'])->name('management.events.attendance-settings.update');
+    Route::post('management/events/{event}/attendance-settings/qr', [AttendanceController::class, 'createQr'])->name('management.events.attendance-settings.qr');
+    Route::get('management/events/{event}/attendance-settings/qr', [AttendanceController::class, 'qrCodes'])->name('management.events.attendance-settings.qr.list');
+    Route::patch('management/events/{event}/attendance-settings/qr/{qrCode}/revoke', [AttendanceController::class, 'revokeQr'])->name('management.events.attendance-settings.qr.revoke');
+    Route::get('management/pay/rates', [PayConfigurationController::class, 'rates'])->name('management.pay.rates');
+    Route::get('management/pay/rates/{employee}/history', [PayConfigurationController::class, 'rateHistory'])->name('management.pay.rates.history');
+    Route::post('management/pay/rates', [PayConfigurationController::class, 'saveRate'])->name('management.pay.rates.store');
+    Route::put('management/pay/rates/{rate}', [PayConfigurationController::class, 'saveRate'])->name('management.pay.rates.update');
+    Route::get('management/pay/policies', [PayConfigurationController::class, 'policies'])->name('management.pay.policies');
+    Route::post('management/pay/policies', [PayConfigurationController::class, 'savePolicy'])->name('management.pay.policies.store');
+    Route::put('management/pay/policies/{policy}', [PayConfigurationController::class, 'savePolicy'])->name('management.pay.policies.update');
+    Route::post('management/pay/policies/versions/{version}/publish', [PayConfigurationController::class, 'publish'])->name('management.pay.policies.versions.publish');
+    Route::post('management/pay/policies/versions/{version}/bands', [PayConfigurationController::class, 'timeBand'])->name('management.pay.policies.bands.store');
+    Route::put('management/pay/policies/versions/{version}/bands/{band}', [PayConfigurationController::class, 'timeBand'])->name('management.pay.policies.bands.update');
+    Route::post('management/pay/preview', [PayConfigurationController::class, 'preview'])->name('management.pay.preview');
+    Route::get('management/pay/catalogs', [PayConfigurationController::class, 'catalogs'])->name('management.pay.catalogs');
+    Route::post('management/pay/overtime', [PayConfigurationController::class, 'saveOvertime'])->name('management.pay.overtime.store');
+    Route::put('management/pay/overtime/{policy}', [PayConfigurationController::class, 'saveOvertime'])->name('management.pay.overtime.update');
+    Route::post('management/pay/bonus', [PayConfigurationController::class, 'saveBonus'])->name('management.pay.bonus.store');
+    Route::put('management/pay/bonus/{policy}', [PayConfigurationController::class, 'saveBonus'])->name('management.pay.bonus.update');
+    Route::post('management/pay/allowances', [PayConfigurationController::class, 'saveAllowance'])->name('management.pay.allowances.store');
+    Route::put('management/pay/allowances/{policy}', [PayConfigurationController::class, 'saveAllowance'])->name('management.pay.allowances.update');
+    Route::get('management/payroll/calculations', [PayrollCalculationController::class, 'index'])->name('management.payroll.calculations');
+    Route::get('management/payroll/calculations/{calculation}', [PayrollCalculationController::class, 'show'])->name('management.payroll.calculations.show');
+    Route::post('management/payroll/calculations', [PayrollCalculationController::class, 'calculate'])->name('management.payroll.calculations.calculate');
+    Route::post('management/payroll/calculations/batch', [PayrollCalculationController::class, 'batch'])->name('management.payroll.calculations.batch');
+    Route::post('management/payroll/calculations/{calculation}/recalculate', [PayrollCalculationController::class, 'recalculate'])->name('management.payroll.calculations.recalculate');
+    Route::get('management/work-types', [AttendanceController::class, 'workTypes'])->name('management.work-types.index');
+    Route::post('management/work-types', [AttendanceController::class, 'saveWorkType'])->name('management.work-types.store');
+    Route::put('management/work-types/{workType}', [AttendanceController::class, 'saveWorkType'])->name('management.work-types.update');
+    Route::patch('management/work-types/{workType}/status', [AttendanceController::class, 'workTypeStatus'])->name('management.work-types.status');
     Route::get('workspace/assignments', function (Request $request) {
         abort_unless(! empty($request->user()->effectivePermissions()['event-assignments.view']), 403);
 

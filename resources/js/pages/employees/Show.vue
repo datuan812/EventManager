@@ -12,6 +12,8 @@ import {
 } from '@/components/ui/dialog';
 import AccountPanel from '@/features/employees/AccountPanel.vue';
 import EmployeeWorkPanel from '@/features/work/EmployeeWorkPanel.vue';
+import AttendancePanel from '@/features/attendance/AttendancePanel.vue';
+import EmployeeTimesheetPanel from '@/features/payroll/EmployeeTimesheetPanel.vue';
 import { csrfToken, writeEmployee } from '@/features/employees/api';
 import { activity, show, status } from '@/routes/management/employees';
 import { upload } from '@/routes/management/employees/avatar';
@@ -56,7 +58,14 @@ const employee = ref<Employee | null>(null);
 const loading = ref(true);
 const error = ref('');
 const tab = ref<
-    'overview' | 'work' | 'account' | 'activity' | 'assignments' | 'tasks'
+    | 'overview'
+    | 'work'
+    | 'account'
+    | 'activity'
+    | 'assignments'
+    | 'tasks'
+    | 'attendance'
+    | 'payroll'
 >('overview');
 const logs = ref<Activity[]>([]);
 const logPage = ref(1);
@@ -77,7 +86,9 @@ const tabs = computed<
             | 'account'
             | 'activity'
             | 'assignments'
-            | 'tasks';
+            | 'tasks'
+            | 'attendance'
+            | 'payroll';
         label: string;
     }[]
 >(() => [
@@ -102,6 +113,14 @@ const tabs = computed<
         ['ALL', 'SELF', 'MANAGED', 'ASSIGNED'].includes(scope),
     )
         ? [{ id: 'tasks' as const, label: 'Công việc' }]
+        : []),
+    ...(auth.permissions?.['attendance.view']?.some((scope) =>
+        ['ALL', 'MANAGED', 'SELF'].includes(scope),
+    )
+        ? [{ id: 'attendance' as const, label: 'Chấm công' }]
+        : []),
+    ...(auth.permissions?.['timesheets.view-detail']?.includes('ALL')
+        ? [{ id: 'payroll' as const, label: 'Bảng công & thu nhập' }]
         : []),
 ]);
 const labels: Record<string, string> = {
@@ -423,6 +442,14 @@ onMounted(load);
                     :key="tab"
                     :employee-id="employee.id"
                     :kind="tab"
+                />
+                <AttendancePanel
+                    v-else-if="tab === 'attendance'"
+                    :employee-id="employee.id"
+                />
+                <EmployeeTimesheetPanel
+                    v-else-if="tab === 'payroll'"
+                    :employee-id="employee.id"
                 />
                 <div v-else-if="tab === 'account'" class="p-6">
                     <AccountPanel

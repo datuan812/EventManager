@@ -54,6 +54,16 @@ class Employee extends Model
         return $this->hasMany(AttendanceRecord::class, 'employee_id');
     }
 
+    public function payRates(): HasMany
+    {
+        return $this->hasMany(EmployeePayRate::class);
+    }
+
+    public function payrollCalculations(): HasMany
+    {
+        return $this->hasMany(PayrollCalculation::class);
+    }
+
     public function equipmentHandovers(): HasMany
     {
         return $this->hasMany(EquipmentHandover::class, 'received_by');

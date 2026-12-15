@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { formatTime, request } from '@/features/events/api';
 import { index } from '@/routes/management/my-schedule';
 import { show as eventPage } from '@/routes/workspace/events';
-import { myTasks } from '@/routes/workspace';
+import { myTasks, attendance } from '@/routes/workspace';
 type Assignment = {
     id: number;
     event_id: number;
@@ -55,6 +55,10 @@ const statusLabels: Record<string, string> = {
 const canOpenEvent =
     usePage().props.auth.permissions?.['events.view']?.some((scope) =>
         ['ALL', 'ASSIGNED'].includes(scope),
+    ) ?? false;
+const canAttend =
+    usePage().props.auth.permissions?.['attendance.view-own']?.some((scope) =>
+        ['ALL', 'SELF'].includes(scope),
     ) ?? false;
 const from = computed(() => {
     const d = new Date(anchor.value);
@@ -250,6 +254,14 @@ onMounted(load);
                 class="space-y-2 rounded-xl border border-border bg-card p-5"
             >
                 <h2 class="font-semibold">{{ item.event?.name }}</h2>
+                <Link
+                    v-if="canAttend"
+                    :href="
+                        attendance.url({ query: { event_id: item.event_id } })
+                    "
+                    class="text-sm text-primary"
+                    >Chấm công cho sự kiện</Link
+                >
                 <p v-if="item.event?.managers?.length" class="text-sm">
                     Phụ trách:
                     {{

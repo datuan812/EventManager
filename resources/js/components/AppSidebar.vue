@@ -37,6 +37,18 @@ import {
     tasks,
     myTasks,
     mySchedule,
+    attendance,
+    attendanceHistory,
+    attendanceAdjustments,
+    attendanceAdjustmentsManagement,
+    attendanceManagement,
+    workTypes,
+    payConfiguration,
+    payrollCalculations,
+    myTimesheet,
+    myEarnings,
+    timesheets,
+    timesheetIssues,
 } from '@/routes/workspace';
 import type { NavItem } from '@/types';
 
@@ -64,6 +76,19 @@ const mainNavItems = computed<NavItem[]>(() => {
             href: departments(),
             icon: Building2,
         });
+    }
+    if (page.props.auth.permissions?.['payroll-calculations.view']?.includes('ALL') || page.props.auth.permissions?.['payroll-calculations.calculate']?.includes('ALL')) {
+        items.push({ title: 'Tính tiền công', href: payrollCalculations(), icon: BriefcaseBusiness });
+    }
+    if (page.props.auth.permissions?.['timesheets.view-own']?.some((scope) => ['SELF', 'ALL'].includes(scope))) {
+        items.push({ title: 'Bảng công của tôi', href: myTimesheet(), icon: ClipboardList });
+    }
+    if (page.props.auth.permissions?.['earnings.view-own']?.some((scope) => ['SELF', 'ALL'].includes(scope))) {
+        items.push({ title: 'Thu nhập của tôi', href: myEarnings(), icon: BriefcaseBusiness });
+    }
+    if (page.props.auth.permissions?.['timesheets.view']?.includes('ALL')) {
+        items.push({ title: 'Quản lý bảng công', href: timesheets(), icon: ClipboardList });
+        items.push({ title: 'Dữ liệu cần xử lý', href: timesheetIssues(), icon: ClipboardList });
     }
     if (
         page.props.auth.permissions?.['employees.view']?.some((scope) =>
@@ -151,6 +176,75 @@ const mainNavItems = computed<NavItem[]>(() => {
             icon: CalendarCheck,
         });
     }
+    if (
+        page.props.auth.permissions?.['attendance.view-own']?.some((scope) =>
+            ['ALL', 'SELF'].includes(scope),
+        )
+    ) {
+        items.push({
+            title: 'Chấm công',
+            href: attendance(),
+            icon: CalendarCheck,
+        });
+        items.push({
+            title: 'Lịch sử chấm công',
+            href: attendanceHistory(),
+            icon: CalendarCheck,
+        });
+    }
+    if (
+        page.props.auth.permissions?.['attendance-adjustments.view-own']?.some(
+            (scope) => ['ALL', 'SELF'].includes(scope),
+        ) ||
+        page.props.auth.permissions?.['attendance-adjustments.create']?.some(
+            (scope) => ['ALL', 'SELF'].includes(scope),
+        )
+    ) {
+        items.push({
+            title: 'Yêu cầu điều chỉnh',
+            href: attendanceAdjustments(),
+            icon: ClipboardList,
+        });
+    }
+    if (
+        page.props.auth.permissions?.['attendance.view']?.some((scope) =>
+            ['ALL', 'MANAGED', 'SELF'].includes(scope),
+        )
+    ) {
+        items.push({
+            title: 'Quản lý chấm công',
+            href: attendanceManagement(),
+            icon: CalendarCheck,
+        });
+    }
+    if (page.props.auth.permissions?.['work-types.view']?.includes('ALL')) {
+        items.push({
+            title: 'Loại công việc',
+            href: workTypes(),
+            icon: ClipboardList,
+        });
+    }
+    if (
+        page.props.auth.permissions?.['attendance-adjustments.view']?.some(
+            (scope) => ['ALL', 'MANAGED', 'SELF'].includes(scope),
+        )
+    ) {
+        items.push({
+            title: 'Quản lý yêu cầu điều chỉnh',
+            href: attendanceAdjustmentsManagement(),
+            icon: ClipboardList,
+        });
+    }
+    if (
+        page.props.auth.permissions?.['pay-policies.view']?.includes('ALL') ||
+        page.props.auth.permissions?.['pay-rates.view']?.includes('ALL')
+    ) {
+        items.push({
+            title: 'Cấu hình tiền công',
+            href: payConfiguration(),
+            icon: BriefcaseBusiness,
+        });
+    }
     return items;
 });
 </script>
@@ -218,17 +312,31 @@ const mainNavItems = computed<NavItem[]>(() => {
             <NavMain
                 v-if="
                     mainNavItems.some((item) =>
-                        ['Công việc của tôi', 'Lịch làm việc của tôi'].includes(
-                            item.title,
-                        ),
+                        [
+                            'Công việc của tôi',
+                            'Lịch làm việc của tôi',
+                            'Chấm công',
+                            'Lịch sử chấm công',
+                            'Yêu cầu điều chỉnh',
+                            'Quản lý chấm công',
+                            'Loại công việc',
+                            'Quản lý yêu cầu điều chỉnh',
+                        ].includes(item.title),
                     )
                 "
                 label="Công việc cá nhân"
                 :items="
                     mainNavItems.filter((item) =>
-                        ['Công việc của tôi', 'Lịch làm việc của tôi'].includes(
-                            item.title,
-                        ),
+                        [
+                            'Công việc của tôi',
+                            'Lịch làm việc của tôi',
+                            'Chấm công',
+                            'Lịch sử chấm công',
+                            'Yêu cầu điều chỉnh',
+                            'Quản lý chấm công',
+                            'Loại công việc',
+                            'Quản lý yêu cầu điều chỉnh',
+                        ].includes(item.title),
                     )
                 "
             />

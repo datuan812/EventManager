@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, usePage } from '@inertiajs/vue3';
+import { Head, Link, usePage } from '@inertiajs/vue3';
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -24,6 +24,7 @@ import {
     activity as taskActivity,
 } from '@/routes/management/events/tasks';
 import { index as eventSchedules } from '@/routes/management/events/schedules';
+import { attendance } from '@/routes/workspace';
 type Task = {
     id: number;
     event_id: number;
@@ -465,6 +466,21 @@ onBeforeUnmount(() => {
                         Hạn hoàn thành:
                         {{ detail.due_at ? formatTime(detail.due_at) : '—' }}
                     </p>
+                    <Link
+                        v-if="personal && has('attendance.view-own')"
+                        :href="
+                            attendance.url({
+                                query: {
+                                    event_id: detail.event_id,
+                                    task_id: detail.id,
+                                    schedule_id:
+                                        detail.event_schedule_id || undefined,
+                                },
+                            })
+                        "
+                        class="text-primary"
+                        >Chấm công cho công việc</Link
+                    >
                     <WorkActivity
                         v-if="!personal && detail.abilities?.activity"
                         :url="taskActivity.url([detail.event_id, detail.id])"

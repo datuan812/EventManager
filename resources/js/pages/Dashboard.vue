@@ -12,6 +12,7 @@ import { edit as profile } from '@/routes/profile';
 import { edit as security } from '@/routes/security';
 
 const page = usePage();
+const payroll = page.props.payroll as any;
 defineOptions({
     layout: { breadcrumbs: [{ title: 'Tổng quan', href: dashboard() }] },
 });
@@ -125,6 +126,11 @@ defineOptions({
                     </p>
                 </Link>
             </div>
+        </section>
+        <section v-if="payroll" class="mt-8 rounded-2xl border border-border bg-card p-6">
+            <div class="flex flex-wrap items-center justify-between gap-3"><div><h2 class="text-lg font-bold">Chấm công & tiền công</h2><p class="mt-1 text-sm text-muted-foreground">Dữ liệu thực tế theo quyền của tài khoản.</p></div><div class="flex gap-3 text-sm"><Link v-if="payroll.summary" href="/workspace/my-timesheet" class="text-primary hover:underline">Bảng công</Link><Link v-if="payroll.summary" href="/workspace/my-earnings" class="text-primary hover:underline">Thu nhập</Link><Link v-if="payroll.pending_attendance !== undefined" href="/workspace/timesheets" class="text-primary hover:underline">Quản lý bảng công</Link></div></div>
+            <div v-if="payroll.summary" class="mt-4 grid gap-3 sm:grid-cols-3"><div class="rounded-lg border border-border p-3"><p class="text-xs text-muted-foreground">Giờ đã ghi nhận</p><strong>{{ Math.floor(payroll.summary.recorded_seconds / 3600) }} giờ</strong></div><div class="rounded-lg border border-border p-3"><p class="text-xs text-muted-foreground">Giờ đã duyệt</p><strong>{{ Math.floor(payroll.summary.approved_seconds / 3600) }} giờ</strong></div><div v-if="payroll.earnings?.earnings" class="rounded-lg border border-border p-3"><p class="text-xs text-muted-foreground">Thu nhập đã xác định</p><strong>{{ payroll.earnings.earnings.total_amount ?? 'Chưa xác định' }}</strong><p class="text-xs text-amber-600">{{ payroll.earnings.status }}</p></div></div>
+            <div v-else class="mt-4 grid gap-3 sm:grid-cols-4"><div v-for="(value,label) in { 'Chờ duyệt': payroll.pending_attendance, 'Nhân viên có công': payroll.employees, 'Chưa tính': payroll.uncalculated, 'Cần xử lý lại': payroll.stale }" :key="label" class="rounded-lg border border-border p-3"><p class="text-xs text-muted-foreground">{{ label }}</p><strong>{{ value }}</strong></div></div>
         </section>
         <div
             class="mt-8 flex items-start gap-3 rounded-2xl border border-dashed border-border px-5 py-4 text-sm text-muted-foreground"

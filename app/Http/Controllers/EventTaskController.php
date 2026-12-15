@@ -112,15 +112,16 @@ class EventTaskController extends Controller
     public function mine(Request $request): JsonResponse
     {
         abort_unless($request->user()->hasPermissionScope('my-tasks.view', 'SELF') || $request->user()->hasPermissionScope('my-tasks.view', 'ALL'), 403);
-        $filters = $request->validate(['search' => ['nullable', 'string', 'max:255'], 'status' => ['nullable', Rule::in(['TODO', 'IN_PROGRESS', 'BLOCKED', 'COMPLETED', 'CANCELLED'])], 'priority' => ['nullable', Rule::in(['LOW', 'NORMAL', 'HIGH', 'URGENT'])], 'overdue' => ['nullable', 'boolean']]);
+        $filters = $request->validate(['search' => ['nullable', 'string', 'max:255'], 'status' => ['nullable', Rule::in(['TODO', 'IN_PROGRESS', 'BLOCKED', 'COMPLETED', 'CANCELLED'])], 'priority' => ['nullable', Rule::in(['LOW', 'NORMAL', 'HIGH', 'URGENT'])], 'overdue' => ['nullable', 'boolean'], 'event_id' => ['nullable', 'integer'], 'per_page' => ['nullable', 'integer', 'min:1', 'max:100']]);
         $employeeId = $request->user()->employee()->value('id');
         $query = EventTask::query()->where('employee_id', $employeeId ?: 0)
             ->when($filters['search'] ?? null, fn ($q, $s) => $q->where(fn ($q) => $q->where('name', 'like', '%'.$s.'%')->orWhere('code', 'like', '%'.$s.'%')))
             ->when($filters['status'] ?? null, fn ($q, $v) => $q->where('status', $v))
             ->when($filters['priority'] ?? null, fn ($q, $v) => $q->where('priority', $v))
+            ->when($filters['event_id'] ?? null, fn ($q, $v) => $q->where('event_id', $v))
             ->when($filters['overdue'] ?? false, fn ($q) => $q->where('due_at', '<', now())->whereNotIn('status', ['COMPLETED', 'CANCELLED']))
             ->orderByDesc('id');
-        $tasks = $query->paginate(15);
+        $tasks = $query->paginate($filters['per_page'] ?? 15);
         if (! $request->user()->hasPermissionScope('users.view', 'ALL')) {
             $tasks->getCollection()->makeHidden('assigned_by');
         }

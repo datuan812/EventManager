@@ -6,6 +6,12 @@
 
 Chưa triển khai code chấm công trong TASK 06.
 
+TASK 07.1 ở trạng thái REVIEW, chưa được người dùng nghiệm thu. TASK 07.2 đang ở trạng thái REVIEW. Migration đã mở rộng `attendance_records`, bổ sung nhật ký chấm công, danh mục loại công việc, cấu hình xác minh, mã QR dạng hash, yêu cầu bổ sung và lịch sử phê duyệt. Luồng duyệt hai bước là `PENDING_MANAGER` → `PENDING_HR` → `APPROVED`; yêu cầu bổ sung có thể chuyển sang `NEEDS_CORRECTION` hoặc `REJECTED`. Người duyệt, phiên bản, lý do và dữ liệu trước/sau điều chỉnh được lưu trong transaction; khoảng mở, khoảng trùng và tự duyệt bị từ chối. Không triển khai tính tiền, OT hay khóa kỳ công.
+
+Các endpoint quản lý/HR hỗ trợ xác nhận, phê duyệt, trả về quản lý, yêu cầu bổ sung, từ chối, lịch sử và xác nhận hàng loạt. Giao diện quản lý chấm công hiển thị thao tác theo trạng thái; dữ liệu hiển thị vẫn tuân thủ scope. Chưa kiểm tra camera/GPS thực, đồng thời bằng hai kết nối hoặc toàn bộ tổ hợp quyền trên trình duyệt; các kiểm tra frontend dùng response mô phỏng không phải E2E.
+
+TASK 07.3 tách cấu hình tiền công khỏi dữ liệu chấm công: chỉ các khoảng giờ hợp lệ đã HR duyệt mới là đầu vào tương lai. Hiện có thể cấu hình đơn giá nhân viên, chính sách/phiên bản/khung giờ, mô phỏng FIXED_RATE hoặc BASE_MULTIPLIER; chưa có Payroll Engine, OT tính tiền, chốt kỳ hay thanh toán.
+
 ### 19.1. Mô hình chấm công
 
 - Kết hợp Check-in/Check-out và khai báo bổ sung.

@@ -28,13 +28,28 @@ MySQL `eventmanager` là database duy nhất, charset utf8mb4. Ứng dụng lưu
 | events | Sự kiện: mã duy nhất tùy chọn, loại, customer_id, customer_contact_id, created_by tùy chọn, tên, trạng thái, starts_at, ends_at, mô tả, ghi chú; soft delete. customer_contact_id tham chiếu customer_contacts; created_by tham chiếu users. |
 | event_locations | FK event_id, venue_id; cặp duy nhất. |
 | event_schedules | FK event_id và event_location_id tùy chọn; tên, loại, trạng thái, mô tả, ghi chú, starts_at, ends_at. FK ghép đảm bảo địa điểm thuộc cùng sự kiện. |
+| work_types | Danh mục loại công việc: code duy nhất, name, status, thứ tự, yêu cầu sự kiện. |
+| attendance_logs | Nhật ký thao tác gốc: FK attendance_record_id, employee_id; hành động, thời điểm server, phương thức và kết quả xác minh, tọa độ và độ chính xác nếu dùng GPS. |
+| attendance_settings | Cấu hình xác minh theo event_id duy nhất: phương thức, tọa độ, bán kính và ngưỡng cảnh báo. |
+| attendance_qr_codes | Mã xác minh gắn event_id và event_location_id tùy chọn, chỉ lưu hash, hạn hiệu lực, thời gian thu hồi và created_by. |
+| attendance_adjustments | Yêu cầu bổ sung: FK employee_id, work_type_id và tùy chọn attendance_record_id, event_id, event_schedule_id; thời gian đề xuất, lý do, trạng thái và cờ trùng. Không tự sửa bản ghi gốc. |
+
+`AttendanceAdjustment` liên kết Eloquent tới loại công việc, sự kiện và lịch trình đề xuất; thông tin liên quan chỉ được hiển thị theo quyền truy cập.
 | event_managers | FK event_id và employee_id; mỗi cặp duy nhất. |
 | event_assignments | PK id, FK event_id, employee_id, department_id, position_id, assigned_by và event_location_id; duy nhất theo sự kiện và nhân viên. has_event_assignment phân biệt phân công cấp sự kiện với bản ghi cha chỉ phục vụ lịch trình; trạng thái, vai trò, thời gian dự kiến và ghi chú; FK ghép bảo đảm địa điểm thuộc sự kiện. |
 | schedule_assignments | PK id; FK event_id, event_assignment_id, event_schedule_id, assigned_by; duy nhất theo cặp phân công và lịch trình. FK ghép bảo đảm phân công và lịch trình thuộc cùng sự kiện; trạng thái, vai trò, thời gian dự kiến và ghi chú. |
 | event_tasks | FK event_id, employee_id, event_schedule_id, department_id, assigned_by; một người thực hiện tùy chọn. Mã duy nhất tùy chọn, tên, trạng thái, ưu tiên, bắt đầu dự kiến, hạn, hoàn thành thực tế, mô tả, ghi chú; FK ghép bảo đảm lịch trình thuộc sự kiện. |
 | event_task_status_history | PK id; FK event_task_id, user_id; trạng thái trước/sau, ghi chú, thời điểm. |
 | event_status_history | FK event_id, user_id tùy chọn; previous_status, status, ghi chú, created_at. |
-| attendance_records | FK employee_id, event_id tùy chọn; starts_at, ends_at tùy chọn và ghi chú. Thời điểm kết thúc có thể thuộc ngày sau. |
+| attendance_records | Khoảng làm việc thực tế: FK employee_id, work_type_id, event_id, event_schedule_id, event_assignment_id, event_task_id và event_location_id tùy chọn; starts_at, ends_at, location_name, source, status, warnings. open_employee_id là cột sinh duy nhất đảm bảo tối đa một khoảng đang mở cho mỗi nhân viên. |
+
+`AttendanceRecord` liên kết đến nhân viên, sự kiện, loại công việc, lịch trình, công việc, địa điểm và các nhật ký gốc. Thời lượng được tính từ thời điểm bắt đầu/kết thúc; khoảng đang mở chỉ là thời gian tạm tính. Thống kê cắt theo ranh giới thời gian của khoảng xem mà không thay đổi dữ liệu gốc.
+
+`attendance_records` có các trường xác nhận quản lý/HR, phiên bản hiện tại, ghi chú bổ sung và lý do từ chối. `attendance_adjustments` lưu snapshot gốc/đề xuất và thời điểm áp dụng. `attendance_approval_histories` là nhật ký bất biến cho từng bước xử lý, liên kết bản ghi hoặc yêu cầu, người thực hiện, trạng thái trước/sau, phiên bản và lý do. Đây là dữ liệu nền cho truy xuất giờ hợp lệ trong tương lai; chưa có bảng hay công thức Payroll.
+
+TASK 07.3 bổ sung nhóm cấu hình tiền công: `employee_pay_rates` lưu đơn giá theo nhân viên và khoảng hiệu lực; `pay_policies`, `pay_policy_versions`, `pay_policy_time_bands` lưu chính sách, phiên bản và khung giờ FIXED_RATE/BASE_MULTIPLIER; `pay_policy_assignments` chuẩn bị phạm vi gán. `work_calendars`/`work_calendar_days` lưu lịch ngày do doanh nghiệp xác nhận; `overtime_policies`, `bonus_policies`, `allowance_policies` lưu cấu hình riêng. Các bảng dùng Decimal cho tiền/hệ số, không có bảng payroll và không seed mức tiền thực tế.
+
+TASK 07.4 bổ sung `payroll_calculations` (một lần chạy, trạng thái, tổng thời gian, tổng tiền, snapshot/cảnh báo/lỗi và liên kết lần tính trước) cùng `payroll_calculation_items` (phân đoạn theo attendance, rate, multiplier, policy version và snapshot). Đây là kết quả tính toán có thể tính lại, không phải bảng lương chốt, không có thanh toán.
 
 ## Kho và thiết bị
 

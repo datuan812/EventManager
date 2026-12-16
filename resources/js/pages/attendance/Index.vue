@@ -95,6 +95,10 @@ const loading = ref(true);
 const now = ref(Date.now());
 const offset = ref(0);
 const permissions = usePage().props.auth.permissions;
+const requiresEvent = computed(
+    () => state.value?.work_types.find((item) => item.id === type.value)?.requires_event ?? false,
+);
+const canViewEvents = computed(() => !!permissions?.['events.view']?.length);
 const statusLabels: Record<string, string> = {
     OPEN: 'Đang làm việc',
     PENDING: 'Chờ xử lý',
@@ -461,10 +465,16 @@ onMounted(async () => {
                             </option>
                         </select></label
                     >
-                    <div v-if="permissions?.['events.view']?.length">
-                        <span>Sự kiện (nếu có)</span
+                    <div v-if="canViewEvents" class="space-y-1">
+                        <span>{{ requiresEvent ? 'Sự kiện (bắt buộc)' : 'Sự kiện (nếu có)' }}</span
                         ><EventPicker v-model="event" />
+                        <p v-if="requiresEvent && !event" class="text-sm text-muted-foreground">
+                            Vui lòng chọn sự kiện để bắt đầu làm việc.
+                        </p>
                     </div>
+                    <p v-else-if="requiresEvent" class="text-sm text-destructive">
+                        Loại công việc này yêu cầu chọn sự kiện, nhưng tài khoản chưa có quyền xem sự kiện. Vui lòng liên hệ quản trị viên cấp quyền hoặc chọn loại công việc khác phù hợp.
+                    </p>
                     <label v-if="event && schedules.length" class="block"
                         >Lịch trình<select
                             v-model="schedule"
@@ -565,7 +575,7 @@ onMounted(async () => {
                         busy ||
                         method === 'UNKNOWN' ||
                         !state.employee ||
-                        (!state.open && !type)
+                        (!state.open && (!type || (requiresEvent && !event)))
                     "
                     @click="submit"
                     >{{

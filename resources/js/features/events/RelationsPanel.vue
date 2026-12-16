@@ -3,6 +3,7 @@ import { ref } from 'vue';
 import { toast } from 'vue-sonner';
 import { Button } from '@/components/ui/button';
 import ChoiceList from './ChoiceList.vue';
+import ConflictDialog from './ConflictDialog.vue';
 import { request, type EventRecord } from './api';
 import { locations, managers, conflicts } from '@/routes/management/events';
 const props = defineProps<{
@@ -23,8 +24,9 @@ const options =
           }))
         : props.event.managers;
 const saving = ref(false);
+const conflictOpen = ref(false);
 const error = ref('');
-async function save() {
+async function save(accept = false) {
     if (saving.value) return;
     saving.value = true;
     error.value = '';
@@ -41,10 +43,11 @@ async function save() {
                     : { manager_ids: ids.value }),
             });
             if (
-                (warning.venues || warning.managers) &&
-                !window.confirm('Có thể trùng lịch. Bạn muốn tiếp tục?')
-            )
+                (warning.venues || warning.managers) && !accept
+            ) {
+                conflictOpen.value = true;
                 return;
+            }
         }
         await request(
             props.kind === 'venues'
@@ -76,8 +79,9 @@ async function save() {
         <p v-if="error" role="alert" class="text-sm text-destructive">
             {{ error }}
         </p>
-        <Button :disabled="saving" @click="save">{{
+        <Button :disabled="saving" @click="save(false)">{{
             saving ? 'Đang lưu…' : 'Lưu thay đổi'
         }}</Button>
+        <ConflictDialog v-model:open="conflictOpen" @confirm="save(true)" />
     </div>
 </template>

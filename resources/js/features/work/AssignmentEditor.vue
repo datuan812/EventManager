@@ -4,6 +4,7 @@ import { usePage } from '@inertiajs/vue3';
 import { toast } from 'vue-sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import ConflictDialog from '@/features/events/ConflictDialog.vue';
 import { localInput, isoTime, request } from '@/features/events/api';
 import { update } from '@/routes/management/events/assignments';
 import { update as updateSchedule } from '@/routes/management/events/assignments/schedules';
@@ -31,6 +32,7 @@ const form = ref({
 });
 const error = ref('');
 const saving = ref(false);
+const conflictOpen = ref(false);
 const canViewVenues =
     usePage().props.auth.permissions?.['venues.view']?.includes('ALL') ?? false;
 const location = ref<number | null>(props.target.event_location_id ?? null);
@@ -75,13 +77,8 @@ async function save(accept = false) {
         emit('saved');
     } catch (reason) {
         const fields = (reason as { errors?: Record<string, string[]> }).errors;
-        if (
-            fields?.conflicts &&
-            !accept &&
-            window.confirm('Có thể trùng lịch. Bạn muốn tiếp tục?')
-        ) {
-            saving.value = false;
-            await save(true);
+        if (fields?.conflicts && !accept) {
+            conflictOpen.value = true;
             return;
         }
         error.value =
@@ -124,5 +121,6 @@ async function save(accept = false) {
         /></label>
         <p v-if="error" class="text-destructive">{{ error }}</p>
         <Button :disabled="saving">{{ saving ? 'Đang lưu…' : 'Lưu' }}</Button>
+        <ConflictDialog v-model:open="conflictOpen" @confirm="save(true)" />
     </form>
 </template>

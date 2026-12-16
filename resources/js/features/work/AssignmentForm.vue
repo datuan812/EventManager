@@ -5,6 +5,7 @@ import { toast } from 'vue-sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import ChoiceList from '@/features/events/ChoiceList.vue';
+import ConflictDialog from '@/features/events/ConflictDialog.vue';
 import EntityPicker from '@/features/employees/EntityPicker.vue';
 import { isoTime, request } from '@/features/events/api';
 import EventPicker from './EventPicker.vue';
@@ -25,6 +26,7 @@ const location = ref<number | null>(null);
 const locations = ref<{ id: number; venue: { name: string } }[]>([]);
 const form = ref({ role_name: '', starts_at: '', ends_at: '', notes: '' });
 const saving = ref(false);
+const conflictOpen = ref(false);
 const error = ref('');
 const errors = ref<Record<string, string[]>>({});
 const visibleEmployees = ref<number[]>([]);
@@ -110,13 +112,8 @@ async function save(accept = false) {
     } catch (reason) {
         const fields = (reason as { errors?: Record<string, string[]> }).errors;
         errors.value = fields ?? {};
-        if (
-            fields?.conflicts &&
-            !accept &&
-            window.confirm('Có thể trùng lịch. Bạn muốn tiếp tục?')
-        ) {
-            saving.value = false;
-            await save(true);
+        if (fields?.conflicts && !accept) {
+            conflictOpen.value = true;
             return;
         }
         error.value =
@@ -249,5 +246,6 @@ async function save(accept = false) {
         <Button :disabled="saving || !event || !employees.length">{{
             saving ? 'Đang lưu…' : 'Phân công'
         }}</Button>
+        <ConflictDialog v-model:open="conflictOpen" @confirm="save(true)" />
     </form>
 </template>

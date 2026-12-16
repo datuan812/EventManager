@@ -13,6 +13,7 @@ import {
 import { formatTime, request } from '@/features/events/api';
 import AssignmentForm from './AssignmentForm.vue';
 import TaskForm from './TaskForm.vue';
+import BlockedReasonDialog from './BlockedReasonDialog.vue';
 import AssignmentEditor from './AssignmentEditor.vue';
 import { index as assignments } from '@/routes/management/assignments';
 import { index as tasks } from '@/routes/management/tasks';
@@ -91,6 +92,7 @@ const priorityLabels: Record<string, string> = {
     URGENT: 'Khẩn cấp',
 };
 const saving = ref(false);
+const blockedTask = ref<Row | null>(null);
 const editRow = ref<Row | null>(null);
 const editTarget = ref<{
     id: number;
@@ -155,19 +157,19 @@ async function changeStatus(row: Row, element: HTMLSelectElement) {
     const value = element.value;
     element.value = row.status || 'TODO';
     if (saving.value || value === row.status) return;
-    const notes =
-        value === 'BLOCKED' ? window.prompt('Ghi chú trở ngại:', '') : '';
-    if (
-        notes === null ||
-        (value === 'CANCELLED' && !window.confirm('Hủy công việc?'))
-    )
-        return;
+    if (value === 'BLOCKED') { blockedTask.value = row; return; }
+    if (value === 'CANCELLED' && !window.confirm('Hủy công việc?')) return;
+    await updateTaskStatus(row, value, '');
+}
+async function updateTaskStatus(row: Row, value: string, notes: string) {
     saving.value = true;
+    error.value = '';
     try {
         await request(taskStatus.url([props.eventId, row.id]), 'PATCH', {
             status: value,
             notes,
         });
+        blockedTask.value = null;
         toast.success('Đã cập nhật trạng thái công việc.');
         await load();
     } catch (reason) {
@@ -562,5 +564,6 @@ onBeforeUnmount(() => {
                         load();
                     " /></DialogContent
         ></Dialog>
+        <BlockedReasonDialog :open="!!blockedTask" :saving="saving" :error="error" @update:open="!$event && (blockedTask = null)" @confirm="blockedTask && updateTaskStatus(blockedTask, 'BLOCKED', $event)" />
     </div>
 </template>

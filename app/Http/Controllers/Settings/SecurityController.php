@@ -40,7 +40,7 @@ class SecurityController extends Controller
                     ->values()
                     ->all()
                 : [],
-            'passwordRules' => Password::defaults()->toPasswordRulesString(),
+            'passwordRules' => Password::min(6)->toPasswordRulesString(),
         ];
 
         if (Features::canManageTwoFactorAuthentication()) {

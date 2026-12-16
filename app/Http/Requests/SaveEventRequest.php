@@ -52,7 +52,7 @@ class SaveEventRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'code' => ['required', 'string', 'max:80', Rule::unique('events', 'code')->ignore($this->route('event'))],
+            'code' => ['exclude'],
             'name' => ['required', 'string', 'max:255'], 'type' => ['nullable', 'string', 'max:80'],
             'customer_id' => ['sometimes', 'nullable', 'integer', Rule::exists('customers', 'id')->whereNull('deleted_at')],
             'customer_contact_id' => ['sometimes', 'nullable', 'integer', Rule::exists('customer_contacts', 'id')->where('customer_id', $this->input('customer_id'))],

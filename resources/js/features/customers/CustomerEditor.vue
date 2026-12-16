@@ -93,8 +93,8 @@ async function save() {
                         ><Input
                             id="customer-code"
                             v-model="form.code"
-                            required
-                            maxlength="80"
+                            disabled
+                            placeholder="Tự động tạo khi lưu"
                         />
                     </div>
                     <div class="grid gap-2">

@@ -34,7 +34,7 @@ class SaveEmployeeRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'code' => ['required', 'string', 'max:80', Rule::unique('employees', 'code')->ignore($this->route('employee'))],
+            'code' => ['exclude'],
             'name' => ['required', 'string', 'max:255'],
             'employee_type' => ['required', Rule::enum(EmployeeType::class)],
             'gender' => ['nullable', 'string', 'max:32'],

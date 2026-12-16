@@ -121,7 +121,11 @@ async function load() {
             );
         }
         roles.value = allRoles;
-        permissions.value = (await permissionResponse.json()) as Permission[];
+        const registry = (await permissionResponse.json()) as (Omit<Permission, 'code'> & { key: string })[];
+        permissions.value = registry.map((permission) => ({
+            ...permission,
+            code: permission.key,
+        }));
     } catch {
         if (!controller.signal.aborted) error.value = true;
     } finally {

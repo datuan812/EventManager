@@ -179,7 +179,7 @@ async function save() {
             <h2 class="font-semibold">Thông tin cơ bản</h2>
             <div class="grid gap-4 sm:grid-cols-2">
                 <label class="grid gap-1 text-sm"
-                    >Mã sự kiện<Input v-model="form.code" required /><span
+                    >Mã sự kiện<Input v-model="form.code" disabled placeholder="Tự động tạo khi lưu" /><span
                         v-if="errors.code"
                         class="text-destructive"
                         >{{ errors.code[0] }}</span

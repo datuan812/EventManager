@@ -323,7 +323,7 @@ onBeforeUnmount(() => {
                     >
                     <form class="space-y-4" @submit.prevent="save">
                         <label class="grid gap-2 text-sm"
-                            >Mã<Input v-model="form.code" required /></label
+                            >Mã<Input v-model="form.code" disabled /></label
                         ><label class="grid gap-2 text-sm"
                             >Tên<Input v-model="form.name" required /></label
                         ><label class="grid gap-2 text-sm"

@@ -56,6 +56,7 @@ const form = ref({
 const labels = ref({ department: '', position: '' });
 const accountMode = ref<'none' | 'existing' | 'new'>('none');
 const accountId = ref<number | null>(null);
+const accountAutofill = ref({ name: '', email: '' });
 const account = ref({
     name: '',
     username: '',
@@ -77,6 +78,16 @@ const canLink = computed(
         can('users.view'),
 );
 const canCreateAccount = computed(() => canLink.value && can('users.create'));
+function fillFromAccount(selected: { name: string; email: string }) {
+    if (!form.value.name || form.value.name === accountAutofill.value.name) {
+        form.value.name = selected.name;
+        accountAutofill.value.name = selected.name;
+    }
+    if (!form.value.email || form.value.email === accountAutofill.value.email) {
+        form.value.email = selected.email;
+        accountAutofill.value.email = selected.email;
+    }
+}
 const state = () =>
     JSON.stringify({
         form: form.value,
@@ -243,9 +254,10 @@ onBeforeUnmount(() => {
                         ><Input
                             id="emp-code"
                             v-model="form.code"
-                            required
-                            maxlength="80"
+                            disabled
+                            placeholder="Tự động tạo khi lưu"
                         />
+                        <p v-if="!employeeId" class="text-xs text-muted-foreground">Mã nhân viên sẽ được hệ thống tự tạo khi lưu.</p>
                         <p v-if="errors.code" class="text-sm text-destructive">
                             {{ errors.code[0] }}
                         </p>
@@ -440,7 +452,11 @@ onBeforeUnmount(() => {
                 <AccountPicker
                     v-if="accountMode === 'existing'"
                     v-model="accountId"
+                    @selected="fillFromAccount"
                 />
+                <p v-if="accountMode === 'existing'" class="text-sm text-muted-foreground">
+                    Họ tên và email từ tài khoản được điền vào các trường còn trống. Bạn có thể chỉnh sửa trước khi lưu.
+                </p>
                 <div
                     v-if="accountMode === 'new'"
                     class="grid gap-4 sm:grid-cols-2"
@@ -495,7 +511,7 @@ onBeforeUnmount(() => {
                             v-model="account.password"
                             type="password"
                             required
-                            minlength="8"
+                            minlength="6"
                             autocomplete="new-password"
                         />
                         <p

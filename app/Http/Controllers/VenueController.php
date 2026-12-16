@@ -32,7 +32,10 @@ class VenueController extends Controller
     public function store(SaveVenueRequest $request): JsonResponse
     {
         $venue = DB::transaction(function () use ($request): Venue {
-            $venue = Venue::create($request->validated());
+            do {
+                $code = 'DD'.str_pad((string) random_int(0, 999999999999), 12, '0', STR_PAD_LEFT);
+            } while (Venue::withTrashed()->where('code', $code)->exists());
+            $venue = Venue::create([...$request->validated(), 'code' => $code]);
             $this->audit($request, $venue, 'venue.created', array_keys($request->validated()));
 
             return $venue;

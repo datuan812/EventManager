@@ -33,7 +33,7 @@ class CreateEmployeeAndUserRequest extends SaveEmployeeRequest
             'account.name' => ['required', 'string', 'max:255'],
             'account.username' => ['required', 'alpha_dash:ascii', 'max:255', Rule::unique('users', 'username')],
             'account.email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')],
-            'account.password' => ['required', 'string', 'min:8', 'max:255'],
+            'account.password' => ['required', 'string', 'min:6', 'max:255'],
             'account.role_ids' => ['sometimes', 'array'],
             'account.role_ids.*' => ['integer', 'distinct', Rule::exists('roles', 'id')],
         ];

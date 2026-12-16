@@ -63,6 +63,10 @@ class EventManagementService
                 $data[$key] = Carbon::parse($data[$key])->utc();
             }
             if ($created) {
+                do {
+                    $code = 'SK'.str_pad((string) random_int(0, 999999999999), 12, '0', STR_PAD_LEFT);
+                } while (Event::withTrashed()->where('code', $code)->exists());
+                $event->code = $code;
                 $event->status = EventStatus::Draft->value;
                 $event->created_by = $actor->id;
             }

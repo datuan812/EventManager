@@ -31,7 +31,7 @@ class SaveDepartmentRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'code' => ['required', 'string', 'max:80', Rule::unique('departments', 'code')->ignore($this->route('department'))],
+            'code' => ['exclude'],
             'name' => ['required', 'string', 'max:255'],
             'notes' => ['nullable', 'string'],
             'head_employee_id' => ['nullable', 'integer', Rule::exists('employees', 'id')->whereNull('deleted_at')],

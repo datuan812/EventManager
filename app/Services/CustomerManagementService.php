@@ -17,6 +17,12 @@ class CustomerManagementService
                 $customer = Customer::whereKey($customer->id)->lockForUpdate()->firstOrFail();
             }
             $created = ! $customer->exists;
+            if ($created) {
+                do {
+                    $code = 'KH'.str_pad((string) random_int(0, 999999999999), 12, '0', STR_PAD_LEFT);
+                } while (Customer::withTrashed()->where('code', $code)->exists());
+                $customer->code = $code;
+            }
             $customer->fill($data)->save();
             $this->audit($actor, $customer, $created ? 'customer.created' : 'customer.updated', array_keys($data));
 

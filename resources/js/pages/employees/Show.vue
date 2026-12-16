@@ -334,16 +334,17 @@ onMounted(load);
                     <Link
                         v-if="can('employees.update')"
                         :href="edit(employee.id)"
-                        class="rounded-lg border border-border px-4 py-2 text-sm font-semibold hover:bg-accent"
+                        class="rounded-lg border border-[var(--border-strong)] bg-card px-4 py-2 text-sm font-semibold hover:bg-accent"
                         >Chỉnh sửa</Link
                     ><Button
                         v-if="can('employees.status')"
                         variant="outline"
+                        class="border-[var(--border-strong)] bg-card text-foreground hover:bg-accent"
                         @click="openStatus"
                         >Đổi trạng thái</Button
                     ><label
                         v-if="can('employees.update')"
-                        class="cursor-pointer rounded-lg border border-border px-4 py-2 text-sm font-semibold hover:bg-accent"
+                        class="cursor-pointer rounded-lg border border-[var(--border-strong)] bg-card px-4 py-2 text-sm font-semibold hover:bg-accent"
                         >Đổi ảnh<input
                             type="file"
                             accept="image/jpeg,image/png,image/webp"
@@ -355,7 +356,7 @@ onMounted(load);
             </section>
             <section class="mt-6 rounded-2xl border border-border bg-card">
                 <div
-                    class="flex flex-wrap gap-1 border-b border-border px-4 pt-2"
+                    class="flex gap-1 overflow-x-auto border-b border-border px-4 pt-2"
                     role="tablist"
                     aria-label="Hồ sơ nhân viên"
                 >
@@ -369,7 +370,7 @@ onMounted(load);
                                 ? 'border-primary text-primary'
                                 : 'border-transparent text-muted-foreground'
                         "
-                        class="border-b-2 px-4 py-3 text-sm font-semibold"
+                        class="shrink-0 whitespace-nowrap border-b-2 px-4 py-3 text-sm font-semibold transition-colors hover:text-foreground"
                         @click="tab = item.id"
                     >
                         {{ item.label }}

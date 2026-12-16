@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { usePage } from '@inertiajs/vue3';
 import { onMounted, ref } from 'vue';
+import { CalendarCheck, Clock3, Filter } from '@lucide/vue';
+import { Button } from '@/components/ui/button';
 import { formatTime, request } from '@/features/events/api';
 import {
     adjustmentsManagement,
@@ -123,43 +125,49 @@ async function load() {
 onMounted(load);
 </script>
 <template>
-    <section class="space-y-3">
-        <h2 class="font-semibold">Thời gian làm việc thực tế</h2>
-        <p class="text-sm">
-            Tổng đã ghi nhận: {{ Math.floor(totalSeconds / 3600) }} giờ
-            {{ Math.floor((totalSeconds % 3600) / 60) }} phút
-        </p>
-        <p class="text-sm text-muted-foreground">
-            Dữ liệu chấm công độc lập với lịch phân công dự kiến.
-        </p>
+    <section class="space-y-6 p-5 sm:p-6">
+        <div class="flex flex-wrap items-start justify-between gap-4">
+            <div>
+                <h2 class="text-lg font-semibold">Thời gian làm việc thực tế</h2>
+                <p class="mt-1 text-sm text-muted-foreground">Dữ liệu chấm công độc lập với lịch phân công dự kiến.</p>
+            </div>
+            <div class="flex items-center gap-3 rounded-xl border border-border bg-muted/50 px-4 py-3">
+                <Clock3 class="size-5 text-primary" aria-hidden="true" />
+                <div><p class="text-xs text-muted-foreground">Tổng thời gian đã ghi nhận</p><p class="mt-0.5 text-sm font-semibold">{{ Math.floor(totalSeconds / 3600) }} giờ {{ Math.floor((totalSeconds % 3600) / 60) }} phút</p></div>
+            </div>
+        </div>
         <form
-            class="grid gap-2 sm:grid-cols-3"
+            class="flex flex-wrap items-end gap-3 rounded-xl border border-border bg-muted/30 p-4"
             @submit.prevent="
                 page = 1;
                 load();
             "
         >
-            <label
+            <label class="grid min-w-[180px] flex-1 gap-2 text-sm font-medium"
                 >Từ ngày<input
                     v-model="from"
                     type="date"
                     class="block w-full rounded-md border border-border bg-input p-2" /></label
-            ><label
+            ><label class="grid min-w-[180px] flex-1 gap-2 text-sm font-medium"
                 >Đến trước ngày<input
                     v-model="to"
                     type="date"
                     class="block w-full rounded-md border border-border bg-input p-2" /></label
-            ><label v-if="eventId"
+            ><label v-if="eventId" class="grid min-w-[180px] flex-1 gap-2 text-sm font-medium"
                 >Nhân viên<input
                     v-model="employeeFilter"
                     class="block w-full rounded-md border border-border bg-input p-2" /></label
-            ><button class="text-left text-primary underline">Lọc</button>
+            ><Button type="submit"><Filter class="size-4" aria-hidden="true" /> Lọc</Button>
         </form>
         <p v-if="error" class="text-destructive">
             {{ error }} <button class="underline" @click="load">Thử lại</button>
         </p>
         <div v-if="loading" class="h-16 animate-pulse rounded-lg bg-muted" />
-        <p v-else-if="!items.length">Chưa có dữ liệu chấm công.</p>
+        <div v-else-if="!items.length" class="flex flex-col items-center rounded-xl border border-dashed border-border px-4 py-10 text-center">
+            <div class="grid size-11 place-items-center rounded-xl bg-muted text-muted-foreground"><CalendarCheck class="size-5" aria-hidden="true" /></div>
+            <p class="mt-3 text-sm font-semibold">Chưa có dữ liệu chấm công</p>
+            <p class="mt-1 text-sm text-muted-foreground">Không tìm thấy thời gian làm việc trong khoảng đã chọn.</p>
+        </div>
         <article
             v-for="item in items"
             :key="item.id"
@@ -218,8 +226,8 @@ onMounted(load);
             :id="selected"
             @close="selected = null"
         />
-        <div class="flex justify-between">
-            <button
+        <div v-if="last > 1" class="flex items-center justify-end gap-3 text-sm text-muted-foreground">
+            <button class="rounded-md px-2 py-1 hover:bg-accent disabled:opacity-50"
                 :disabled="page <= 1"
                 @click="
                     page--;
@@ -228,7 +236,7 @@ onMounted(load);
             >
                 Trước</button
             ><span>{{ page }} / {{ last }}</span
-            ><button
+            ><button class="rounded-md px-2 py-1 hover:bg-accent disabled:opacity-50"
                 :disabled="page >= last"
                 @click="
                     page++;

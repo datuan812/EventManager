@@ -56,6 +56,10 @@ class EmployeeManagementService
             }
             if ($created) {
                 $employee->status = EmploymentStatus::Active->value;
+                do {
+                    $code = 'NV'.str_pad((string) random_int(0, 999999999999), 12, '0', STR_PAD_LEFT);
+                } while (Employee::withTrashed()->where('code', $code)->exists());
+                $employee->code = $code;
             }
             $employee->fill($data)->save();
             $this->audit($actor, $employee, $created ? 'employee.created' : 'employee.updated', array_keys($data));

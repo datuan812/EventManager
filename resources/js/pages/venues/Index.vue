@@ -276,7 +276,7 @@ onBeforeUnmount(() => {
                 >
                 <form class="space-y-3" @submit.prevent="save">
                     <label class="grid gap-1 text-sm"
-                        >Mã địa điểm<Input v-model="form.code" /></label
+                        >Mã địa điểm<Input v-model="form.code" disabled placeholder="Tự động tạo khi lưu" /></label
                     ><label class="grid gap-1 text-sm"
                         >Tên địa điểm<Input
                             v-model="form.name"

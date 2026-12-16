@@ -24,6 +24,7 @@ const error = ref('');
 const open = ref(false);
 const selected = ref<Contact | null>(null);
 const saving = ref(false);
+const confirmPrimaryOpen = ref(false);
 const form = ref({
     name: '',
     position: '',
@@ -77,15 +78,20 @@ function edit(contact: Contact | null) {
     open.value = true;
 }
 async function save() {
+    if (saving.value) return;
     if (
         form.value.is_primary &&
         form.value.status === 'ACTIVE' &&
-        !selected.value?.is_primary &&
-        !window.confirm(
-            'Người liên hệ chính hiện tại sẽ được thay thế. Tiếp tục?',
-        )
-    )
+        !selected.value?.is_primary
+    ) {
+        confirmPrimaryOpen.value = true;
         return;
+    }
+    await saveContact();
+}
+async function saveContact() {
+    if (saving.value) return;
+    confirmPrimaryOpen.value = false;
     saving.value = true;
     error.value = '';
     try {
@@ -260,5 +266,19 @@ onBeforeUnmount(() => controller.abort());
                 </form></DialogContent
             ></Dialog
         >
+        <Dialog :open="confirmPrimaryOpen" @update:open="confirmPrimaryOpen = $event">
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>Thay đổi người liên hệ chính</DialogTitle>
+                    <DialogDescription>
+                        Người liên hệ chính hiện tại sẽ được thay thế bằng người liên hệ này. Bạn muốn tiếp tục?
+                    </DialogDescription>
+                </DialogHeader>
+                <DialogFooter>
+                    <Button type="button" variant="outline" @click="confirmPrimaryOpen = false">Hủy</Button>
+                    <Button type="button" :disabled="saving" @click="saveContact">Xác nhận</Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
     </div>
 </template>

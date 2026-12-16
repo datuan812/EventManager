@@ -27,7 +27,7 @@ class SaveManagedUserRequest extends FormRequest
             'name' => ['required', 'string', 'max:255'],
             'username' => ['required', 'alpha_dash:ascii', 'max:255', Rule::unique('users')->ignore($this->route('user'))],
             'email' => ['required', 'email', 'max:255', Rule::unique('users')->ignore($this->route('user'))],
-            'password' => [$this->isMethod('POST') ? 'required' : 'prohibited', 'string', 'min:8', 'max:255'],
+            'password' => [$this->isMethod('POST') ? 'required' : 'prohibited', 'string', 'min:6', 'max:255'],
         ];
     }
 }

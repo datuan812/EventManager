@@ -371,9 +371,10 @@ onBeforeUnmount(() => {
                         ><Input
                             id="directory-code"
                             v-model="form.code"
-                            required
-                            maxlength="80"
+                            disabled
+                            placeholder="Tự động tạo khi lưu"
                         />
+                        <p v-if="!selected" class="text-xs text-muted-foreground">Mã sẽ được hệ thống tự tạo khi lưu.</p>
                     </div>
                     <div class="grid gap-2">
                         <Label for="directory-name">Tên</Label

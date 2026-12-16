@@ -25,6 +25,13 @@ class DirectoryService
                 }
             }
             $created = ! $model->exists;
+            if ($created) {
+                $prefix = $model instanceof Department ? 'PB' : 'CV';
+                do {
+                    $code = $prefix.str_pad((string) random_int(0, 999999999999), 12, '0', STR_PAD_LEFT);
+                } while ($model->newQuery()->withTrashed()->where('code', $code)->exists());
+                $model->code = $code;
+            }
             $model->fill($data)->save();
             $this->audit($actor, $model, $created ? 'created' : 'updated', array_keys($data));
 

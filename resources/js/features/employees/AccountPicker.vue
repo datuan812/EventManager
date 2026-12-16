@@ -10,7 +10,10 @@ type Account = {
     email: string;
 };
 defineProps<{ modelValue: number | null }>();
-const emit = defineEmits<{ 'update:modelValue': [value: number | null] }>();
+const emit = defineEmits<{
+    'update:modelValue': [value: number | null];
+    selected: [account: Account];
+}>();
 const search = ref('');
 const selected = ref('');
 const accounts = ref<Account[]>([]);
@@ -65,6 +68,7 @@ watch(search, () => {
 function choose(account: Account) {
     selected.value = account.name + ' · ' + account.email;
     emit('update:modelValue', account.id);
+    emit('selected', account);
     search.value = '';
     accounts.value = [];
 }

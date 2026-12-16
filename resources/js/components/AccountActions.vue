@@ -257,7 +257,7 @@ async function submit() {
                             v-model="form.password"
                             type="password"
                             required
-                            minlength="8"
+                            :minlength="mode === 'create' ? 6 : 8"
                             autocomplete="new-password"
                         />
                     </div>

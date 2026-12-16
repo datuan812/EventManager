@@ -10,6 +10,7 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import TaskForm from '@/features/work/TaskForm.vue';
+import BlockedReasonDialog from '@/features/work/BlockedReasonDialog.vue';
 import WorkActivity from '@/features/work/WorkActivity.vue';
 import EventPicker from '@/features/work/EventPicker.vue';
 import EntityPicker from '@/features/employees/EntityPicker.vue';
@@ -72,6 +73,7 @@ const last = ref(1);
 const total = ref(0);
 const loading = ref(true);
 const saving = ref(false);
+const blockedTask = ref<Task | null>(null);
 const open = ref(false);
 const selected = ref<Task | null>(null);
 const detail = ref<Task | null>(null);
@@ -157,10 +159,12 @@ async function change(item: Task, element: HTMLSelectElement) {
     element.value = item.status || 'TODO';
     if (saving.value || value === item.status) return;
     if (value === 'CANCELLED' && !window.confirm('Hủy công việc?')) return;
-    const notes =
-        value === 'BLOCKED' ? window.prompt('Ghi chú trở ngại:', '') : '';
-    if (notes === null) return;
+    if (value === 'BLOCKED') { blockedTask.value = item; return; }
+    await updateStatus(item, value, '');
+}
+async function updateStatus(item: Task, value: string, notes: string) {
     saving.value = true;
+    error.value = '';
     try {
         await request(
             props.personal
@@ -169,6 +173,7 @@ async function change(item: Task, element: HTMLSelectElement) {
             'PATCH',
             { status: value, notes },
         );
+        blockedTask.value = null;
         await load();
     } catch (reason) {
         error.value =
@@ -486,5 +491,6 @@ onBeforeUnmount(() => {
                         :url="taskActivity.url([detail.event_id, detail.id])"
                     /></div></DialogContent
         ></Dialog>
+        <BlockedReasonDialog :open="!!blockedTask" :saving="saving" :error="error" @update:open="!$event && (blockedTask = null)" @confirm="blockedTask && updateStatus(blockedTask, 'BLOCKED', $event)" />
     </div>
 </template>

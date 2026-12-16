@@ -163,7 +163,9 @@ async function save() {
                     <Input
                         :id="'customer-' + field.key"
                         v-model="form[field.key as keyof typeof form]"
-                        :required="field.key === 'name' || field.key === 'code'"
+                        :required="field.key === 'name'"
+                        :disabled="field.key === 'code'"
+                        :placeholder="field.key === 'code' ? 'Tự động tạo khi lưu' : undefined"
                     />
                     <p
                         v-if="errors[field.key]"

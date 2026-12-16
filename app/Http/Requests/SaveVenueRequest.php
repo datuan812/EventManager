@@ -4,7 +4,6 @@ namespace App\Http\Requests;
 
 use App\Models\Venue;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
 class SaveVenueRequest extends FormRequest
 {
@@ -16,7 +15,7 @@ class SaveVenueRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'code' => ['nullable', 'string', 'max:80', Rule::unique('venues', 'code')->ignore($this->route('venue'))],
+            'code' => ['exclude'],
             'name' => ['required', 'string', 'max:255'],
             'address' => ['nullable', 'string'],
             'contact_name' => ['nullable', 'string', 'max:255'],

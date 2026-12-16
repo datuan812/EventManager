@@ -44,6 +44,7 @@ const form = ref({
 });
 const saving = ref(false);
 const error = ref('');
+const unlinkOpen = ref(false);
 function begin(next: 'existing' | 'new') {
     mode.value = next;
     userId.value = null;
@@ -87,18 +88,13 @@ async function save() {
     }
 }
 async function unlink() {
-    if (
-        !window.confirm(
-            'Gỡ liên kết tài khoản khỏi hồ sơ này? Tài khoản vẫn được giữ nguyên.',
-        )
-    )
-        return;
     saving.value = true;
     error.value = '';
     try {
         await writeEmployee(linkUser.url(props.employeeId), 'PUT', {
             user_id: null,
         });
+        unlinkOpen.value = false;
         emit('changed');
     } catch (reason) {
         error.value =
@@ -111,29 +107,33 @@ async function unlink() {
 
 <template>
     <div class="space-y-4">
-        <div v-if="account" class="space-y-2 text-sm">
-            <p><strong>Tên đăng nhập:</strong> {{ account.username || '—' }}</p>
-            <p><strong>Email:</strong> {{ account.email }}</p>
-            <p>
-                <strong>Trạng thái:</strong>
+        <div v-if="account" class="space-y-5 text-sm">
+            <div><h2 class="text-lg font-semibold">Tài khoản liên kết</h2><p class="mt-1 text-sm text-muted-foreground">Thông tin đăng nhập của nhân viên.</p></div>
+            <dl class="grid gap-4 rounded-xl border border-border bg-muted/30 p-4 sm:grid-cols-2">
+            <div><dt class="text-muted-foreground">Tên đăng nhập</dt><dd class="mt-1 font-medium">{{ account.username || '—' }}</dd></div>
+            <div><dt class="text-muted-foreground">Email</dt><dd class="mt-1 break-all font-medium">{{ account.email }}</dd></div>
+            <div>
+                <dt class="text-muted-foreground">Trạng thái</dt><dd class="mt-1 font-medium">
                 {{
                     account.status === 'ACTIVE'
                         ? 'Hoạt động'
                         : 'Ngừng hoạt động'
                 }}
-            </p>
-            <p>
-                <strong>Vai trò:</strong>
+            </dd></div>
+            <div>
+                <dt class="text-muted-foreground">Vai trò</dt><dd class="mt-1 font-medium">
                 {{
                     account.roles?.map((role) => role.name).join(', ') ||
                     'Chưa gán'
                 }}
-            </p>
+            </dd></div>
+            </dl>
             <Button
                 v-if="canLink"
                 variant="outline"
+                class="border-[var(--border-strong)] bg-card text-foreground hover:bg-accent"
                 :disabled="saving"
-                @click="unlink"
+                @click="unlinkOpen = true"
                 >Gỡ liên kết</Button
             >
         </div>
@@ -153,6 +153,18 @@ async function unlink() {
         <p v-if="error && !open" role="alert" class="text-sm text-destructive">
             {{ error }}
         </p>
+        <Dialog :open="unlinkOpen" @update:open="!saving && (unlinkOpen = $event)">
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>Gỡ liên kết tài khoản</DialogTitle>
+                    <DialogDescription>Tài khoản sẽ được gỡ khỏi hồ sơ nhân viên nhưng vẫn được giữ trong hệ thống.</DialogDescription>
+                </DialogHeader>
+                <DialogFooter>
+                    <Button type="button" variant="outline" :disabled="saving" @click="unlinkOpen = false">Hủy</Button>
+                    <Button type="button" variant="destructive" :disabled="saving" @click="unlink">{{ saving ? 'Đang xử lý…' : 'Gỡ liên kết' }}</Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
         <Dialog :open="open" @update:open="!saving && (open = $event)"
             ><DialogContent class="max-h-[90vh] overflow-y-auto"
                 ><DialogHeader

@@ -60,7 +60,7 @@ class SaveCustomerRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'code' => ['required', 'string', 'max:80', Rule::unique('customers', 'code')->ignore($this->route('customer'))],
+            'code' => ['exclude'],
             'name' => ['required', 'string', 'max:255'],
             'type' => ['required', Rule::in(['INDIVIDUAL', 'COMPANY'])],
             'company_name' => ['nullable', 'string', 'max:255'],

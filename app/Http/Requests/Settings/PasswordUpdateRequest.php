@@ -19,7 +19,15 @@ class PasswordUpdateRequest extends FormRequest
     {
         return [
             'current_password' => $this->currentPasswordRules(),
-            'password' => $this->passwordRules(),
+            'password' => ['required', 'string', 'min:6', 'max:255', 'confirmed'],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'password.min' => 'Mật khẩu mới phải có ít nhất 6 ký tự.',
+            'password.confirmed' => 'Xác nhận mật khẩu mới không khớp.',
         ];
     }
 }

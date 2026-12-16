@@ -5,7 +5,6 @@ namespace App\Http\Requests;
 use App\Models\Position;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
 class SavePositionRequest extends FormRequest
 {
@@ -27,7 +26,7 @@ class SavePositionRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'code' => ['required', 'string', 'max:80', Rule::unique('positions', 'code')->ignore($this->route('position'))],
+            'code' => ['exclude'],
             'name' => ['required', 'string', 'max:255'],
             'notes' => ['nullable', 'string'],
         ];
